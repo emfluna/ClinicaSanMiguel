@@ -703,8 +703,8 @@ const PatientClinicalRecord: React.FC<PatientClinicalRecordProps> = ({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-2 p-2 h-full bg-[#0b1120] text-slate-100 overflow-hidden animate-in fade-in duration-500">
-      <aside className="w-full lg:w-[240px] shrink-0 flex flex-col gap-2 overflow-y-auto scrollbar-hide lg:border-r lg:border-slate-800/60 lg:pr-2">
+    <div className="flex flex-col lg:flex-row gap-2 p-2 h-full bg-[#0b1120] text-slate-100 overflow-y-auto lg:overflow-hidden animate-in fade-in duration-500">
+      <aside className="w-full lg:w-[240px] shrink-0 flex flex-col gap-2 lg:overflow-y-auto scrollbar-hide lg:border-r lg:border-slate-800/60 lg:pr-2">
         <div className="bg-[#111827] rounded-[28px] p-4 border border-slate-800 flex flex-col items-center shadow-2xl">
           <div className="relative mb-4 flex flex-col items-center">
             <div className="size-20 lg:size-24 rounded-[24px] overflow-hidden border-2 border-slate-800 shadow-xl transition-all hover:scale-105">
@@ -720,24 +720,30 @@ const PatientClinicalRecord: React.FC<PatientClinicalRecordProps> = ({
             <button onClick={() => setActiveTab('caja')} className={`flex-1 flex items-center justify-center lg:justify-start gap-2 px-4 py-3 rounded-[14px] text-[10px] font-black transition-all ${activeTab === 'caja' ? 'bg-[#10b981] text-white shadow-lg' : 'text-slate-400 bg-slate-800/30 hover:bg-slate-800/50'}`}><span className="material-symbols-outlined text-base">payments</span> CAJA</button>
           </nav>
 
-          <div className="hidden lg:flex w-full flex-col space-y-4 py-4 border-t border-slate-800/60">
-             <div className="flex items-center gap-3">
-                <div className="size-7 bg-slate-800 rounded-lg flex items-center justify-center text-slate-500"><span className="material-symbols-outlined text-sm">badge</span></div>
-                <div className="flex flex-col"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">DNI</span><span className="text-white text-[10px] font-black">{patient.dni || '---'}</span></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex w-full lg:flex-col gap-3 lg:gap-0 lg:space-y-4 py-4 border-t border-slate-800/60">
+             <div className="flex items-center gap-3 min-w-0">
+                <div className="size-7 bg-slate-800 rounded-lg flex items-center justify-center text-slate-500 shrink-0"><span className="material-symbols-outlined text-sm">badge</span></div>
+                <div className="flex flex-col min-w-0"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">DNI</span><span className="text-white text-[10px] font-black truncate">{patient.dni || '---'}</span></div>
              </div>
-             <div className="flex items-center gap-3">
-                <div className="size-7 bg-slate-800 rounded-lg flex items-center justify-center text-slate-500"><span className="material-symbols-outlined text-sm">cake</span></div>
-                <div className="flex flex-col"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">EDAD / GÉNERO</span><span className="text-white text-[10px] font-black">{patient.age} AÑOS • {patient.gender === 'Male' ? 'MASC' : 'FEM'}</span></div>
+             <div className="flex items-center gap-3 min-w-0">
+                <div className="size-7 bg-slate-800 rounded-lg flex items-center justify-center text-slate-500 shrink-0"><span className="material-symbols-outlined text-sm">cake</span></div>
+                <div className="flex flex-col min-w-0"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">EDAD / GÉNERO</span><span className="text-white text-[10px] font-black truncate">{patient.age} AÑOS • {patient.gender === 'Male' ? 'MASC' : patient.gender === 'Female' ? 'FEM' : 'OTRO'}</span></div>
              </div>
-             <div className="flex items-center gap-3">
-                <div className="size-7 bg-emerald-500/10 rounded-lg flex items-center justify-center text-emerald-500"><span className="material-symbols-outlined text-sm">call</span></div>
-                <div className="flex flex-col"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">CELULAR</span><span className="text-emerald-400 text-[10px] font-black">{patient.phone || '---'}</span></div>
+             <div className="flex items-center gap-3 min-w-0">
+                <div className="size-7 bg-emerald-500/10 rounded-lg flex items-center justify-center text-emerald-500 shrink-0"><span className="material-symbols-outlined text-sm">call</span></div>
+                <div className="flex flex-col min-w-0"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">CELULAR</span><span className="text-emerald-400 text-[10px] font-black truncate">{patient.phone || '---'}</span></div>
              </div>
-             <div className="flex items-center gap-3">
-                <div className="size-7 bg-blue-500/10 rounded-lg flex items-center justify-center text-blue-500"><span className="material-symbols-outlined text-sm">mail</span></div>
-                <div className="flex flex-col"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">CORREO</span><span className="text-white text-[9px] font-black truncate max-w-[120px]">{patient.email || '---'}</span></div>
+             <div className="flex items-center gap-3 min-w-0">
+                <div className="size-7 bg-blue-500/10 rounded-lg flex items-center justify-center text-blue-500 shrink-0"><span className="material-symbols-outlined text-sm">mail</span></div>
+                <div className="flex flex-col min-w-0"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">CORREO</span><span className="text-white text-[9px] font-black truncate max-w-[120px]">{patient.email || '---'}</span></div>
              </div>
-             <div className="pt-2 flex flex-col gap-1.5 bg-slate-900/30 p-3 rounded-2xl border border-slate-800/40">
+             {patient.address && (
+               <div className="flex items-center gap-3 min-w-0">
+                  <div className="size-7 bg-amber-500/10 rounded-lg flex items-center justify-center text-amber-500 shrink-0"><span className="material-symbols-outlined text-sm">location_on</span></div>
+                  <div className="flex flex-col min-w-0"><span className="text-[6px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">DIRECCIÓN</span><span className="text-white text-[9px] font-black truncate max-w-[140px]">{patient.address}</span></div>
+               </div>
+             )}
+             <div className="col-span-2 sm:col-span-3 lg:col-span-1 pt-2 flex flex-col gap-1.5 bg-slate-900/30 p-3 rounded-2xl border border-slate-800/40">
                 <div className="flex justify-between items-center"><span className="text-[6px] font-black text-slate-500 tracking-widest">DEUDA S/</span>{renderBalance(balances.pen, 'S/')}</div>
                 <div className="flex justify-between items-center"><span className="text-[6px] font-black text-slate-500 tracking-widest">DEUDA $</span>{renderBalance(balances.usd, '$')}</div>
              </div>

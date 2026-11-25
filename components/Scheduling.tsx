@@ -22,7 +22,127 @@ interface SchedulingProps {
   appointments: Appointment[];
   setAppointments: (appts?: any) => void;
   onAddAppt?: (apptData: { patientName: string; procedure: string }) => void;
+  onSelectPatient?: (patientId: string) => void;
 }
+
+interface MedicalBadge {
+  icon: string;
+  label: string;
+  tooltip: string;
+  className: string;
+}
+
+const getPatientMedicalBadges = (patient?: Patient): MedicalBadge[] => {
+  if (!patient) return [];
+  const badges: MedicalBadge[] = [];
+
+  const flags = patient.medicalFlags;
+  if (flags) {
+    if (flags.allergies) {
+      const allergyText = (flags.others || '').toLowerCase();
+      let label = 'ALERGIA';
+      if (allergyText.includes('penicil')) label = 'ALERGIA: PENICILINA';
+      else if (allergyText.includes('latex') || allergyText.includes('látex')) label = 'ALERGIA: LÁTEX';
+      else if (allergyText.includes('aines') || allergyText.includes('ibuprof')) label = 'ALERGIA: AINES';
+      else if (allergyText.includes('anest')) label = 'ALERGIA: ANESTÉSICOS';
+
+      badges.push({
+        icon: 'warning',
+        label,
+        tooltip: flags.others ? `Alergia: ${flags.others}` : 'Paciente con alergia reportada',
+        className: 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-rose-950/40'
+      });
+    }
+
+    if (flags.hypertension) {
+      badges.push({
+        icon: 'cardiology',
+        label: 'HIPERTENSIÓN',
+        tooltip: 'Hipertensión arterial - Precaución con vasoconstrictores',
+        className: 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-amber-950/40'
+      });
+    }
+
+    if (flags.diabetes) {
+      badges.push({
+        icon: 'bloodtype',
+        label: 'DIABETES',
+        tooltip: 'Diabetes - Monitorear glucosa y cicatrización',
+        className: 'bg-purple-500/20 text-purple-300 border-purple-500/40 shadow-purple-950/40'
+      });
+    }
+
+    if (flags.heartProblems) {
+      badges.push({
+        icon: 'vital_signs',
+        label: 'CARDÍACO',
+        tooltip: 'Problemas cardíacos reportados',
+        className: 'bg-red-500/20 text-red-300 border-red-500/40 shadow-red-950/40'
+      });
+    }
+
+    if (flags.coagulation) {
+      badges.push({
+        icon: 'water_drop',
+        label: 'COAGULACIÓN',
+        tooltip: 'Problemas de coagulación / paciente anticoagulado',
+        className: 'bg-rose-600/20 text-rose-300 border-rose-600/40 shadow-rose-950/40'
+      });
+    }
+
+    if (flags.pregnancy) {
+      badges.push({
+        icon: 'pregnant_woman',
+        label: 'EMBARAZO',
+        tooltip: 'Paciente gestante - Precaución con fármacos y rayos X',
+        className: 'bg-pink-500/20 text-pink-300 border-pink-500/40 shadow-pink-950/40'
+      });
+    }
+
+    if (flags.asthma) {
+      badges.push({
+        icon: 'air',
+        label: 'ASMA',
+        tooltip: 'Asma bronquial reportada',
+        className: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-cyan-950/40'
+      });
+    }
+
+    if (flags.epilepsy) {
+      badges.push({
+        icon: 'psychology',
+        label: 'EPILEPSIA',
+        tooltip: 'Epilepsia / convulsiones reportadas',
+        className: 'bg-violet-500/20 text-violet-300 border-violet-500/40 shadow-violet-950/40'
+      });
+    }
+
+    if (flags.others && !flags.allergies) {
+      badges.push({
+        icon: 'medical_information',
+        label: 'ALERTA MÉDICA',
+        tooltip: flags.others,
+        className: 'bg-amber-500/20 text-amber-200 border-amber-500/40 shadow-amber-950/40'
+      });
+    }
+  }
+
+  if (patient.alerts && patient.alerts.length > 0) {
+    patient.alerts.forEach(a => {
+      const exists = badges.some(b => b.label.toLowerCase() === a.title.toLowerCase());
+      if (!exists) {
+        badges.push({
+          icon: a.type === 'critical' ? 'emergency' : 'info',
+          label: a.title.toUpperCase(),
+          tooltip: a.description || a.title,
+          className: a.type === 'critical' ? 'bg-rose-600/20 text-rose-300 border-rose-600/40' : 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+        });
+      }
+    });
+  }
+
+  return badges;
+};
 
 const toLocalDateStr = (date: Date) => {
   const year = date.getFullYear();
@@ -72,7 +192,7 @@ const getMonthTornasolGradient = (month: number) => {
   return gradients[month] || gradients[0];
 };
 
-const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppointments, onAddAppt }) => {
+const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppointments, onAddAppt, onSelectPatient }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showModal, setShowModal] = useState(false);
   const [editingAppt, setEditingAppt] = useState<any>(null);
@@ -89,6 +209,20 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
       setAppointments(true);
     }
   }, []);
+
+  const patientsMap = useMemo(() => {
+    const byId = new Map<string, Patient>();
+    const byName = new Map<string, Patient>();
+    const normalize = (str: string) => 
+      str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
+    patients.forEach(p => {
+      if (p.id) byId.set(p.id, p);
+      if (p.name) byName.set(normalize(p.name), p);
+      if (p.nombres && p.apellidos) byName.set(normalize(`${p.nombres} ${p.apellidos}`), p);
+    });
+    return { byId, byName };
+  }, [patients]);
 
   const autocompleteSuggestions = useMemo(() => {
     const normalize = (str: string) => 
@@ -468,20 +602,61 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
               </div>
 
               <div className="overflow-y-auto scrollbar-hide pr-1 flex-1 space-y-3">
-                {filtered.map(appt => (
-                  <div key={appt.id} className={`p-4 sm:p-5 rounded-[24px] border-2 bg-[#0f172a] shadow-xl group transition-all hover:scale-[1.01] flex items-center justify-between gap-3 border-slate-800/60 hover:border-primary/40`}>
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="bg-primary/10 text-white px-3.5 py-2 rounded-2xl font-black text-base shadow-inner shrink-0">
-                         {appt.time}
-                      </div>
-                      <div className="flex flex-col min-w-0 flex-1">
-                        <h4 className="text-[14px] font-black text-white uppercase tracking-tight truncate">{appt.patientName}</h4>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                           <div className={`size-2 rounded-full shrink-0 ${getApptDotColor(appt.procedure)}`}></div>
-                           <p className="text-[10px] font-bold text-slate-400 uppercase truncate tracking-wider">{appt.procedure}</p>
+                {filtered.map(appt => {
+                  const cleanApptName = (appt.patientName || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+                  const matchedPatient = appt.paciente_id 
+                    ? patientsMap.byId.get(appt.paciente_id) 
+                    : patientsMap.byName.get(cleanApptName);
+                  const medicalBadges = getPatientMedicalBadges(matchedPatient);
+
+                  return (
+                    <div key={appt.id} className={`p-4 sm:p-5 rounded-[24px] border-2 bg-[#0f172a] shadow-xl group transition-all hover:scale-[1.01] flex items-center justify-between gap-3 border-slate-800/60 hover:border-primary/40`}>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="bg-primary/10 text-white px-3.5 py-2 rounded-2xl font-black text-base shadow-inner shrink-0">
+                           {appt.time}
+                        </div>
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 
+                              onClick={() => {
+                                if (matchedPatient && onSelectPatient) {
+                                  onSelectPatient(matchedPatient.id);
+                                }
+                              }}
+                              className={`text-[14px] font-black text-white uppercase tracking-tight truncate ${matchedPatient && onSelectPatient ? 'cursor-pointer hover:text-primary transition-colors' : ''}`}
+                              title={matchedPatient && onSelectPatient ? 'Ver expediente clínico' : undefined}
+                            >
+                              {appt.patientName}
+                            </h4>
+                            {matchedPatient && (
+                              <span className="text-[8px] font-bold text-slate-400 bg-slate-800/70 px-2 py-0.5 rounded-md border border-white/5">
+                                HISTORIA #{matchedPatient.dni || matchedPatient.id.substring(0, 5)}
+                              </span>
+                            )}
+                          </div>
+                          
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                             <div className={`size-2 rounded-full shrink-0 ${getApptDotColor(appt.procedure)}`}></div>
+                             <p className="text-[10px] font-bold text-slate-400 uppercase truncate tracking-wider">{appt.procedure}</p>
+                          </div>
+
+                          {/* ALERTAS MÉDICAS VISIBLES EN LA CITA */}
+                          {medicalBadges.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                              {medicalBadges.map((badge, bIdx) => (
+                                <span
+                                  key={bIdx}
+                                  title={badge.tooltip}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-wider border shadow-sm ${badge.className}`}
+                                >
+                                  <span className="material-symbols-outlined text-[12px]">{badge.icon}</span>
+                                  <span>{badge.label}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
                     <div className="flex gap-1.5 shrink-0">
                        <button 
                         onClick={() => sendWhatsAppRemind(appt)}
@@ -499,7 +674,8 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
                        </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                 {filtered.length === 0 && (
                   <div className="col-span-full py-16 flex flex-col items-center justify-center opacity-20 gap-4 grayscale text-center">
                     <span className="material-symbols-outlined text-[72px] font-light">calendar_add_on</span>

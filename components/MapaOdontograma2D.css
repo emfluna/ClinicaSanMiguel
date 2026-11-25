@@ -1,0 +1,990 @@
+/* Isolate host app from global body/select rules injected by react-advanced-odontogram/style.css */
+body {
+  background-image: none;
+}
+
+select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-select):not(.perio-fullgrid-mobility-select) {
+  min-width: 0;
+  background-image: none;
+}
+
+.dark select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-select):not(.perio-fullgrid-mobility-select) {
+  background-image: none;
+}
+
+/* Force MapaOdontograma2D to always stay in its normal white/light version even when html.dark is active */
+.mapa-odontograma-2d-light,
+.dark .mapa-odontograma-2d-light {
+  background: #ffffff;
+  color: #1e2a3a;
+  color-scheme: light;
+}
+
+.mapa-odontograma-2d-light .odontogram-root,
+.dark .mapa-odontograma-2d-light .odontogram-root {
+  --bg: #f3f6fb;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --muted: #5b6b7d;
+  --text: #1e2a3a;
+  --line: #d7e0ec;
+  --accent: #3b7bff;
+  --accent2: #12b981;
+  --odon-tooth-body: initial;
+  --odon-tooth-outline: initial;
+  --odon-tooth-highlight: initial;
+  --odon-milktooth-body: initial;
+  --odon-milktooth-highlight: initial;
+  --odon-tooth-cusp: initial;
+  --odon-tooth-groove: initial;
+  --odon-tooth-occlusal-light: initial;
+  --odon-tooth-occlusal-shade: initial;
+  --odon-gum: initial;
+  --odon-bone: initial;
+  --odon-pulp-healthy: initial;
+  --odon-caries: initial;
+  --odon-caries-highlight: initial;
+  --odon-caries-outline: initial;
+  --odon-wear: initial;
+  --odon-wear-outline: initial;
+  --odon-extraction-socket: initial;
+  --odon-extraction-socket-outline: initial;
+  --odon-contact-point: initial;
+  --odon-fill-temporary: initial;
+  --odon-fill-temporary-outline: initial;
+  --odon-rest-temporary: initial;
+  --odon-endo-medical-filling: initial;
+  --odon-outline-dark: initial;
+  --odon-rest-outline: initial;
+  background: #ffffff;
+  color: #1e2a3a;
+  width: 100%;
+}
+
+.dark .mapa-odontograma-2d-light .topbar {
+  background: #ffffffd9;
+}
+
+.dark .mapa-odontograma-2d-light .btn {
+  background: #3b7bff1f;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .btn:hover {
+  background: #3b7bff2e;
+}
+
+.dark .mapa-odontograma-2d-light .btn-ghost {
+  background: #0000000a;
+}
+
+.dark .mapa-odontograma-2d-light .btn-ghost:hover {
+  background: #00000014;
+}
+
+.dark .mapa-odontograma-2d-light .btn-danger {
+  background: #d945451f;
+  border-color: #d9454566;
+  color: #b83a3a;
+}
+
+.dark .mapa-odontograma-2d-light .btn-danger:hover {
+  background: #d9454533;
+}
+
+.dark .mapa-odontograma-2d-light .btn-toggle[aria-pressed="false"] {
+  background: #0000000a;
+}
+
+.dark .mapa-odontograma-2d-light .dropdown-menu {
+  background: #ffffff;
+  box-shadow: 0 12px 24px #1e2a3a1f;
+}
+
+.dark .mapa-odontograma-2d-light .dropdown-item {
+  background: #0000000a;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .dropdown-item:hover {
+  background: #00000014;
+}
+
+.dark .mapa-odontograma-2d-light .dropdown-item[aria-checked="true"] {
+  background: #3b7bff2e;
+  border-color: #3b7bff73;
+}
+
+.dark .mapa-odontograma-2d-light select {
+  background-color: #3b7bff1f;
+  color: #1e2a3a;
+  background-image: linear-gradient(45deg, transparent 50%, #1e2a3a 50%), linear-gradient(135deg, #1e2a3a 50%, transparent 50%);
+}
+
+.dark .mapa-odontograma-2d-light .chart {
+  background: #ffffff;
+}
+
+.dark .mapa-odontograma-2d-light .chart-mode-toggle {
+  background: #00000008;
+  border-color: #d7e0ec;
+}
+
+.dark .mapa-odontograma-2d-light .chart-mode-btn {
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .chart-mode-btn:hover {
+  background: #3b7bff24;
+}
+
+.dark .mapa-odontograma-2d-light .chart-mode-btn.is-active {
+  background: #3b7bff;
+  color: #ffffff;
+}
+
+.dark .mapa-odontograma-2d-light .plan-badge {
+  background: #3b7bff29;
+  color: #3b7bff;
+  border-color: rgba(59, 123, 255, 0.4);
+}
+
+.dark .mapa-odontograma-2d-light .chart.plan-mode {
+  border-color: #3b7bff;
+  box-shadow: 0 0 0 2px #3b7bff2e;
+}
+
+.dark .mapa-odontograma-2d-light .proposed-legend {
+  color: #5b6b7d;
+}
+
+.dark .mapa-odontograma-2d-light .proposed-legend-swatch {
+  border-top-color: #3b7bff;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-label-cell {
+  color: #1e2a3acc;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-label-cell:hover {
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile {
+  background: #ffffffb3;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile.placeholder {
+  background: #ffffff4d;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile:hover {
+  background: #3b7bff14;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile.active {
+  border-color: rgba(59, 123, 255, 0.7);
+  background: rgba(59, 123, 255, 0.06);
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile.active:after {
+  border-color: rgba(59, 123, 255, 0.55);
+  animation-name: odon-dash-pulse;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile.active .tooth-svg svg {
+  animation-name: odon-glow-pulse;
+  filter: drop-shadow(0 0 4px rgba(59, 123, 255, 0.3));
+}
+
+.dark .mapa-odontograma-2d-light .tooth-tile:focus-visible {
+  outline-color: #3b7bff;
+  box-shadow: 0 0 0 3px #3b7bff40;
+}
+
+.dark .mapa-odontograma-2d-light .panel {
+  background: #ffffff;
+}
+
+.dark .mapa-odontograma-2d-light .card {
+  background: #ffffff;
+  border-color: #d7e0ec;
+}
+
+.dark .mapa-odontograma-2d-light .icon-btn {
+  background: #ffffffb3;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .icon-btn:hover {
+  background: #3b7bff1f;
+}
+
+.dark .mapa-odontograma-2d-light .icon-btn-danger {
+  color: #d94545;
+  border-color: #d9454566;
+  background: #d9454514;
+}
+
+.dark .mapa-odontograma-2d-light .icon-btn-danger:hover {
+  background: #d9454526;
+}
+
+.dark .mapa-odontograma-2d-light .warning {
+  color: #8a5b1a;
+  border-color: rgba(255, 198, 116, 0.45);
+  background: #ffc67438;
+}
+
+.dark .mapa-odontograma-2d-light .inline-checks label,
+.dark .mapa-odontograma-2d-light .check-grid label,
+.dark .mapa-odontograma-2d-light .radio-list label {
+  background: #00000005;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .inline-checks label:hover,
+.dark .mapa-odontograma-2d-light .check-grid label:hover,
+.dark .mapa-odontograma-2d-light .radio-list label:hover {
+  background: #3b7bff0f;
+}
+
+.dark .mapa-odontograma-2d-light .row:has(input[type="checkbox"]) {
+  background: #00000005;
+}
+
+.dark .mapa-odontograma-2d-light .wear-stack .row:has(input[type="checkbox"]) {
+  background: none;
+}
+
+.dark .mapa-odontograma-2d-light .pill {
+  background: #12b98124;
+  border-color: rgba(18, 185, 129, 0.25);
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .btn-theme {
+  background: #0000000a;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .btn-theme:hover {
+  background: #3b7bff1f;
+}
+
+.dark .mapa-odontograma-2d-light .warning-item {
+  background: #eab3081f;
+  color: #92400e;
+}
+
+.dark .mapa-odontograma-2d-light .tooth-cell-problem {
+  color: #c62f2f;
+}
+
+.dark .mapa-odontograma-2d-light .planned-changes {
+  background: #3b7bff14;
+  border-color: rgba(59, 123, 255, 0.35);
+}
+
+.dark .mapa-odontograma-2d-light .odon-note-popover,
+.dark .mapa-odontograma-2d-light .odon-zoom-popover,
+.dark .mapa-odontograma-2d-light .odon-ctx-menu,
+.dark .mapa-odontograma-2d-light .odon-settings-modal,
+.dark .mapa-odontograma-2d-light .odon-confirm-modal,
+.dark .mapa-odontograma-2d-light .odon-credits-modal,
+.dark .mapa-odontograma-2d-light .perio-overlay-panel,
+.dark .mapa-odontograma-2d-light .odon-depth-popup {
+  background: #ffffff;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .odon-note-textarea,
+.dark .mapa-odontograma-2d-light .odon-settings-select,
+.dark .mapa-odontograma-2d-light .odon-settings-input,
+.dark .mapa-odontograma-2d-light .odon-settings-textarea,
+.dark .mapa-odontograma-2d-light .case-meta-input,
+.dark .mapa-odontograma-2d-light .case-meta-select {
+  background: #ffffff;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .odon-zoom-btn {
+  background: #3b7bff14;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .odon-ctx-item {
+  background: #00000005;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .odon-arch-toggle .odon-arch-btn {
+  background: #0000000a;
+  color: #1e2a3a;
+}
+
+.dark .mapa-odontograma-2d-light .odon-arch-toggle .odon-arch-btn.active {
+  background: #3b7bff2e;
+  border-color: #3b7bff73;
+}
+
+.dark .mapa-odontograma-2d-light .perio-summary-card,
+.dark .mapa-odontograma-2d-light .case-meta-panel {
+  background: #ffffff;
+  border-color: #d7e0ec;
+}
+
+.dark .mapa-odontograma-2d-light .perio-fullgrid-summary {
+  background: #00000005;
+}
+
+.dark .mapa-odontograma-2d-light .perio-fullgrid-furc,
+.dark .mapa-odontograma-2d-light .perio-fullgrid-plaque,
+.dark .mapa-odontograma-2d-light .perio-fullgrid-cej,
+.dark .mapa-odontograma-2d-light .perio-fullgrid-rootconcavity,
+.dark .mapa-odontograma-2d-light .perio-fullgrid-gt,
+.dark .mapa-odontograma-2d-light .perio-fullgrid-miller {
+  background: #ffffff;
+}
+
+/* Full-size layout optimization for the 2D Odontogram */
+.mapa-odontograma-2d-light .layout {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+
+@media (max-width: 1100px) {
+  .mapa-odontograma-2d-light .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   IMAGEN 1, 2 & 5: Topbar limpio — Paciente + Guardar JSON/Foto + Descargar/Cargar
+   ========================================================================== */
+.mapa-odontograma-2d-light header.topbar,
+.dark .mapa-odontograma-2d-light header.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #d7e0ec;
+  position: relative;
+  z-index: 40;
+}
+
+.mapa-odontograma-2d-light header.topbar .brand,
+.dark .mapa-odontograma-2d-light header.topbar .brand {
+  display: none !important;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-bar-slot,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-bar-slot {
+  order: -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* Buscador rápido de pacientes (CSS selector 1) */
+.mapa-odontograma-2d-light header.topbar .odon-patient-picker,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+  min-width: 240px;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-align: left;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger:hover:not(:disabled),
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger:hover:not(:disabled) {
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger.is-open,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger.is-open {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger.has-patient,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger.has-patient {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-dropdown,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: 310px;
+  max-width: 460px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 16px;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18);
+  z-index: 90;
+  overflow: hidden;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-search-box,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-search-box {
+  padding: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-search-input,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-search-input:focus,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-search-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-list,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-list {
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-option,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-option:hover,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-option:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-option.is-selected,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-option.is-selected {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-quick-save-btn,
+.dark .mapa-odontograma-2d-light header.topbar .odon-quick-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: #059669;
+  border: 1.5px solid #047857;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.22);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:hover:not(:disabled),
+.dark .mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:hover:not(:disabled) {
+  background: #047857;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(5, 150, 105, 0.3);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:active:not(:disabled),
+.dark .mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:disabled,
+.dark .mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-pdf-btn,
+.dark .mapa-odontograma-2d-light header.topbar .odon-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #e11d48;
+  border: 1.5px solid #be123c;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.22);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-pdf-btn:hover:not(:disabled),
+.dark .mapa-odontograma-2d-light header.topbar .odon-pdf-btn:hover:not(:disabled) {
+  background: #be123c;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(225, 29, 72, 0.3);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-pdf-btn:active:not(:disabled),
+.dark .mapa-odontograma-2d-light header.topbar .odon-pdf-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-pdf-btn:disabled,
+.dark .mapa-odontograma-2d-light header.topbar .odon-pdf-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-patient-status,
+.dark .mapa-odontograma-2d-light header.topbar .odon-patient-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 9px;
+  line-height: 1.2;
+}
+
+/* Retirar botones #btnExportMenu y #btnImportMenu (CSS selectors 2 y 3) */
+.mapa-odontograma-2d-light header.topbar .topbar-actions,
+.dark .mapa-odontograma-2d-light header.topbar .topbar-actions {
+  display: none !important;
+}
+
+.mapa-odontograma-2d-light header.topbar #btnExportMenu,
+.mapa-odontograma-2d-light header.topbar #btnImportMenu,
+.dark .mapa-odontograma-2d-light header.topbar #btnExportMenu,
+.dark .mapa-odontograma-2d-light header.topbar #btnImportMenu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: fit-content;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.mapa-odontograma-2d-light header.topbar #btnExportMenu,
+.dark .mapa-odontograma-2d-light header.topbar #btnExportMenu {
+  background: #0f766e;
+  border: 1.5px solid #0d9488;
+  color: #ffffff;
+}
+
+.mapa-odontograma-2d-light header.topbar #btnExportMenu:hover,
+.dark .mapa-odontograma-2d-light header.topbar #btnExportMenu:hover {
+  background: #115e59;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.25);
+}
+
+.mapa-odontograma-2d-light header.topbar #btnExportMenu:active,
+.dark .mapa-odontograma-2d-light header.topbar #btnExportMenu:active {
+  transform: scale(0.97);
+}
+
+.mapa-odontograma-2d-light header.topbar #btnExportMenu::after {
+  content: "Descargar / PDF";
+  white-space: nowrap;
+}
+
+.mapa-odontograma-2d-light header.topbar #btnImportMenu,
+.dark .mapa-odontograma-2d-light header.topbar #btnImportMenu {
+  background: #2563eb;
+  border: 1.5px solid #1d4ed8;
+  color: #ffffff;
+}
+
+.mapa-odontograma-2d-light header.topbar #btnImportMenu:hover,
+.dark .mapa-odontograma-2d-light header.topbar #btnImportMenu:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
+}
+
+.mapa-odontograma-2d-light header.topbar #btnImportMenu:active,
+.dark .mapa-odontograma-2d-light header.topbar #btnImportMenu:active {
+  transform: scale(0.97);
+}
+
+.mapa-odontograma-2d-light header.topbar #btnImportMenu::after {
+  content: "Cargar (.json)";
+  white-space: nowrap;
+}
+
+.mapa-odontograma-2d-light header.topbar .dropdown-menu,
+.dark .mapa-odontograma-2d-light header.topbar .dropdown-menu {
+  z-index: 60;
+  min-width: 210px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+}
+
+.mapa-odontograma-2d-light header.topbar .dropdown-item,
+.dark .mapa-odontograma-2d-light header.topbar .dropdown-item {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #e2e8f0;
+  font-weight: 700;
+}
+
+.mapa-odontograma-2d-light header.topbar .dropdown-item:hover,
+.dark .mapa-odontograma-2d-light header.topbar .dropdown-item:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+/* ==========================================================================
+   IMAGEN 3: Resaltar claramente qué botón está presionado en #chartModeToggle
+   ========================================================================== */
+.mapa-odontograma-2d-light #chartModeToggle,
+.dark .mapa-odontograma-2d-light #chartModeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: #e2e8f0;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn,
+.dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #475569;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn:hover,
+.dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+.mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn:active,
+.dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn:active {
+  transform: scale(0.95);
+}
+
+.mapa-odontograma-2d-light #chartModeToggle #chartModeStatus.is-active,
+.mapa-odontograma-2d-light #chartModeToggle #chartModeStatus[aria-selected="true"],
+.dark .mapa-odontograma-2d-light #chartModeToggle #chartModeStatus.is-active,
+.dark .mapa-odontograma-2d-light #chartModeToggle #chartModeStatus[aria-selected="true"] {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px);
+}
+
+.mapa-odontograma-2d-light #chartModeToggle #chartModePlan.is-active,
+.mapa-odontograma-2d-light #chartModeToggle #chartModePlan[aria-selected="true"],
+.dark .mapa-odontograma-2d-light #chartModeToggle #chartModePlan.is-active,
+.dark .mapa-odontograma-2d-light #chartModeToggle #chartModePlan[aria-selected="true"] {
+  background: #7c3aed;
+  color: #ffffff;
+  border-color: #6d28d9;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px);
+}
+
+.mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn.is-active::before,
+.mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn[aria-selected="true"]::before,
+.dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn.is-active::before,
+.dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn[aria-selected="true"]::before {
+  content: "●";
+  margin-right: 7px;
+  font-size: 10px;
+  vertical-align: middle;
+  color: #fde047;
+}
+
+.mapa-odontograma-2d-light #chartModeToggle #chartModePlanBadge,
+.dark .mapa-odontograma-2d-light #chartModeToggle #chartModePlanBadge {
+  border-radius: 8px;
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #c4b5fd;
+  font-weight: 800;
+}
+
+/* Resaltar también los botones toggle de acción en el gráfico y panel */
+.mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="true"],
+.dark .mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="true"] {
+  background: #dbeafe;
+  border: 2px solid #2563eb;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.26);
+}
+
+.mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="false"],
+.dark .mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="false"] {
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  opacity: 0.6;
+}
+
+.mapa-odontograma-2d-light .btn:active,
+.dark .mapa-odontograma-2d-light .btn:active {
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   IMAGEN 4: Colores diferentes para cada opción principal de aside.panel
+   ========================================================================== */
+.mapa-odontograma-2d-light aside.panel,
+.dark .mapa-odontograma-2d-light aside.panel {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-header,
+.dark .mapa-odontograma-2d-light aside.panel .panel-header {
+  display: none !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body .card,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card {
+  border-width: 1.5px;
+  border-left-width: 6px;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body .card .card-title,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card .card-title {
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   CSS selector 4: Reordenar aside.panel > .panel-body según uso clínico diario
+   1. Caries -> 2. Obturaciones -> 3. Estados -> 4. Raíz y periodonto ->
+   5. Detalles del diente -> 6. Diagnósticos -> 7. Ortodoncia
+   ========================================================================== */
+.mapa-odontograma-2d-light aside.panel .panel-body,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > #cariesSection,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > #cariesSection {
+  order: 1;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > #fillingSection,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > #fillingSection {
+  order: 2;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #statusCard),
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #statusCard) {
+  order: 3;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > #rootPeriodontiumSection,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > #rootPeriodontiumSection {
+  order: 4;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) {
+  order: 5;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > #diagnosesSection,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > #diagnosesSection {
+  order: 6;
+}
+
+.mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #orthoCard),
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #orthoCard) {
+  order: 7;
+}
+
+/* 1. Estados (Ámbar / Naranja) */
+.mapa-odontograma-2d-light aside.panel #statusCard,
+.dark .mapa-odontograma-2d-light aside.panel #statusCard {
+  background: #fffdf5;
+  border-color: #fcd34d;
+  border-left-color: #d97706;
+}
+.mapa-odontograma-2d-light aside.panel #statusCard > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #statusCard > .card-title {
+  background: #fef3c7;
+  color: #92400e;
+}
+.mapa-odontograma-2d-light aside.panel #statusCard #btnEdentulous[aria-pressed="true"],
+.dark .mapa-odontograma-2d-light aside.panel #statusCard #btnEdentulous[aria-pressed="true"] {
+  background: #d97706;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+/* 2. Detalles del diente (Azul) */
+.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) {
+  background: #f7faff;
+  border-color: #93c5fd;
+  border-left-color: #2563eb;
+}
+.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) > .card-title {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* 3. Ortodoncia (Turquesa / Teal) */
+.mapa-odontograma-2d-light aside.panel #orthoCard,
+.dark .mapa-odontograma-2d-light aside.panel #orthoCard {
+  background: #f4fbf9;
+  border-color: #5eead4;
+  border-left-color: #0d9488;
+}
+.mapa-odontograma-2d-light aside.panel #orthoCard > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #orthoCard > .card-title {
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+/* 4. Caries (Rojo) */
+.mapa-odontograma-2d-light aside.panel #cariesSection,
+.dark .mapa-odontograma-2d-light aside.panel #cariesSection {
+  background: #fff8f8;
+  border-color: #fca5a5;
+  border-left-color: #dc2626;
+}
+.mapa-odontograma-2d-light aside.panel #cariesSection > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #cariesSection > .card-title {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* 5. Obturaciones y restauración (Índigo) */
+.mapa-odontograma-2d-light aside.panel #fillingSection,
+.dark .mapa-odontograma-2d-light aside.panel #fillingSection {
+  background: #f7f8ff;
+  border-color: #a5b4fc;
+  border-left-color: #4f46e5;
+}
+.mapa-odontograma-2d-light aside.panel #fillingSection > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #fillingSection > .card-title {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+/* 6. Raíz y periodonto (Púrpura / Morado) */
+.mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection,
+.dark .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection {
+  background: #fbf7ff;
+  border-color: #d8b4fe;
+  border-left-color: #9333ea;
+}
+.mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection > .card-title {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+/* 7. Diagnósticos (Verde Esmeralda) */
+.mapa-odontograma-2d-light aside.panel #diagnosesSection,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection {
+  background: #f5fdf7;
+  border-color: #86efac;
+  border-left-color: #16a34a;
+}
+.mapa-odontograma-2d-light aside.panel #diagnosesSection > .card-title,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection > .card-title {
+  background: #dcfce7;
+  color: #166534;
+}
+

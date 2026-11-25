@@ -779,7 +779,7 @@ app.post("/api/storage/upload", async (req, res) => {
       }
 
       const buffer = Buffer.from(base64Data, "base64");
-      const ext = contentType.includes("png") ? "png" : contentType.includes("jpeg") || contentType.includes("jpg") ? "jpg" : "webp";
+      const ext = contentType.includes("pdf") ? "pdf" : contentType.includes("png") ? "png" : contentType.includes("jpeg") || contentType.includes("jpg") ? "jpg" : "webp";
 
       // Obtener o resolver el nombre y apellido del paciente para crear la carpeta
       let resolvedName = (patientName || "").trim();

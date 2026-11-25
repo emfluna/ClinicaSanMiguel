@@ -124,7 +124,7 @@ async function uploadDirectlyToB2FromClient(params: UploadImageParams): Promise<
     const sha1 = await sha1HexClient(bytes.buffer);
     const resolvedName = await resolvePatientName(params.patientName, params.patientId);
     const folderName = formatPatientFolderName(resolvedName, params.patientId);
-    const ext = contentType.includes("png") ? "png" : contentType.includes("jpeg") || contentType.includes("jpg") ? "jpg" : "webp";
+    const ext = contentType.includes("pdf") ? "pdf" : contentType.includes("png") ? "png" : contentType.includes("jpeg") || contentType.includes("jpg") ? "jpg" : "webp";
     const fileName = `pacientes/${folderName}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
 
     const uploadRes = await fetch(upUrlData.uploadUrl, {

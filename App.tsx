@@ -617,21 +617,31 @@ const App: React.FC = () => {
     try {
       const { data: current } = await supabase.from('pacientes').select('*').eq('id', id).single();
       const dbPayload: any = {
-        nombres: updates.nombres || current.nombres,
-        apellidos: updates.apellidos || current.apellidos,
-        dni: updates.dni || current.dni,
-        telefono: updates.phone || current.telefono,
-        email: updates.email || current.email,
-        direccion: updates.address || current.direccion,
-        fecha_nacimiento: updates.fecha_nacimiento || current.fecha_nacimiento,
-        genero: updates.gender || current.gender,
-        antecedentes_medicos: updates.medicalFlags || current.antecedentes_medicos,
-        historial_clinico: updates.medicalHistory || current.historial_clinico || []
+        nombres: updates.nombres !== undefined ? updates.nombres : current.nombres,
+        apellidos: updates.apellidos !== undefined ? updates.apellidos : current.apellidos,
+        dni: updates.dni !== undefined ? updates.dni : current.dni,
+        telefono: updates.phone !== undefined ? updates.phone : current.telefono,
+        email: updates.email !== undefined ? updates.email : current.email,
+        direccion: updates.address !== undefined ? updates.address : current.direccion,
+        fecha_nacimiento: updates.fecha_nacimiento !== undefined ? updates.fecha_nacimiento : current.fecha_nacimiento,
+        genero: updates.gender !== undefined ? updates.gender : current.genero,
+        antecedentes_medicos: updates.medicalFlags !== undefined ? updates.medicalFlags : current.antecedentes_medicos,
+        historial_clinico: updates.medicalHistory !== undefined ? updates.medicalHistory : (current.historial_clinico || [])
       };
 
       if (updates.clinicalNotes || updates.treatmentPlan || updates.teeth) {
-        const obs = current.observaciones || {};
-        dbPayload.observaciones = { ...obs, clinicalNotes: updates.clinicalNotes || obs.clinicalNotes || [], treatmentPlan: updates.treatmentPlan || obs.treatmentPlan || [], teeth: updates.teeth || obs.teeth || [] };
+        let obs: any = {};
+        try {
+          obs = typeof current.observaciones === 'string' ? JSON.parse(current.observaciones) : (current.observaciones || {});
+        } catch {
+          obs = {};
+        }
+        dbPayload.observaciones = {
+          ...obs,
+          clinicalNotes: updates.clinicalNotes || obs.clinicalNotes || [],
+          treatmentPlan: updates.treatmentPlan || obs.treatmentPlan || [],
+          teeth: updates.teeth || obs.teeth || []
+        };
       }
 
       const { error } = await supabase.from('pacientes').update(dbPayload).eq('id', id);
@@ -905,7 +915,13 @@ const App: React.FC = () => {
       `}>
         <Sidebar 
           currentView={currentView} 
-          onViewChange={(v) => { setCurrentView(v); if(window.innerWidth < 1024) setIsSidebarVisible(false); }} 
+          onViewChange={(v) => {
+            if (v === ViewMode.PATIENTS && !selectedPatientId && patients.length > 0) {
+              setSelectedPatientId(patients[0].id);
+            }
+            setCurrentView(v);
+            if (window.innerWidth < 1024) setIsSidebarVisible(false);
+          }} 
           onNewPatient={() => { setPatientToEdit(undefined); setIsNewPatientModalOpen(true); if(window.innerWidth < 1024) setIsSidebarVisible(false); }} 
           shortcuts={todayPatients} 
           onSelectPatient={(id, tab) => handleSelectPatient(id, tab)} 
