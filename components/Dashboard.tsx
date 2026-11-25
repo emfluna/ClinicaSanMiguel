@@ -73,7 +73,10 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, appointments, inventory
 
   const filteredAppointments = useMemo(() => {
     return appointments
-      .filter(appt => appt.date === selectedDate)
+      .filter(appt => {
+        const apptDate = appt.date ? (appt.date.includes('T') ? appt.date.split('T')[0] : appt.date.split(' ')[0]) : '';
+        return apptDate === selectedDate;
+      })
       .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
   }, [appointments, selectedDate]);
 

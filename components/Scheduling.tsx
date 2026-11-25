@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Patient } from '../types';
 import { supabase } from '../services/supabaseClient';
 import { parseTimeToMinutes } from '../utils/timeUtils';
@@ -61,8 +61,8 @@ const getMonthTornasolGradient = (month: number) => {
     'from-[#022c22] via-[#065f46] to-[#022c22]', // Marzo
     'from-[#451a03] via-[#92400e] to-[#451a03]', // Abril
     'from-[#2e1065] via-[#701a75] to-[#2e1065]', // Mayo
-    'from-[#052e16] via-[#14532d] to-[#16a34a]', // Junio (Césped de Estadio / Mundial de Fútbol)
-    'from-[#1e3a8a] via-[#1d4ed8] to-[#15803d]', // Julio (Luces de Estadio y Césped / Mundial de Fútbol)
+    'from-[#052e16] via-[#14532d] to-[#16a34a]', // Junio
+    'from-[#7f1d1d] via-[#b91c1c] to-[#7f1d1d]', // Julio
     'from-[#450a0a] via-[#991b1b] to-[#450a0a]', // Agosto
     'from-[#064e3b] via-[#15803d] to-[#064e3b]', // Septiembre
     'from-[#431407] via-[#9a3412] to-[#431407]', // Octubre
@@ -83,6 +83,12 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
   const [authKey, setAuthKey] = useState('');
 
   const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    if (setAppointments) {
+      setAppointments(true);
+    }
+  }, []);
 
   const autocompleteSuggestions = useMemo(() => {
     const normalize = (str: string) => 
@@ -142,17 +148,54 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
   };
 
   const selectedDateStr = toLocalDateStr(currentDate);
+  const todayStr = toLocalDateStr(new Date());
 
   const calendarDays = useMemo(() => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const days = new Date(year, month + 1, 0).getDate();
     const firstDay = new Date(year, month, 1).getDay();
-    const calendar = [];
+    const calendar: (Date | null)[] = [];
     for (let i = 0; i < firstDay; i++) calendar.push(null);
     for (let i = 1; i <= days; i++) calendar.push(new Date(year, month, i));
     return calendar;
   }, [currentDate]);
+
+  const appointmentsByDate = useMemo(() => {
+    const map = new Map<string, Appointment[]>();
+    appointments.forEach((a) => {
+      const apptDate = a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date.split(' ')[0]) : '';
+      if (!apptDate) return;
+      const list = map.get(apptDate) || [];
+      list.push(a);
+      map.set(apptDate, list);
+    });
+    map.forEach((list, key) => {
+      list.sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+      map.set(key, list);
+    });
+    return map;
+  }, [appointments]);
+
+  const monthAppointmentCount = useMemo(() => {
+    const year = currentDate.getFullYear();
+    const monthPrefix = `${year}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-`;
+    let count = 0;
+    appointmentsByDate.forEach((list, dateKey) => {
+      if (dateKey.startsWith(monthPrefix)) count += list.length;
+    });
+    return count;
+  }, [appointmentsByDate, currentDate]);
+
+  const birthdaysByMonthDay = useMemo(() => {
+    const set = new Set<string>();
+    patients.forEach((p) => {
+      if (!p.fecha_nacimiento) return;
+      const [, pm, pd] = p.fecha_nacimiento.split('-').map(Number);
+      if (pm && pd) set.add(`${pm}-${pd}`);
+    });
+    return set;
+  }, [patients]);
 
   const todaysBirthdays = useMemo(() => {
     const month = currentDate.getMonth() + 1;
@@ -191,6 +234,8 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
         await supabase.from('citas').insert([dbPayload]); 
         if (onAddAppt) onAddAppt({ patientName: resolvedPatientName, procedure: editingAppt.procedure }); 
       }
+      // Cambiar la fecha seleccionada automáticamente a la fecha de la cita guardada para que aparezca visible de inmediato
+      setCurrentDate(new Date(isoDate + 'T00:00:00'));
       // Sincronizar el caché del backend en tiempo real
       fetch('/api/notifications/sync', { method: 'POST' }).catch(err => console.error(err));
       setShowModal(false); setEditingAppt(null); setManualName(''); setAppointments(); 
@@ -208,9 +253,25 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
     } else { alert("Clave incorrecta"); }
   };
 
-  const openCreateModal = () => {
-    setEditingAppt({ date: selectedDateStr, time: '09:00', status: 'scheduled', procedure: '', paciente_id: '' }); 
-    setManualName(''); setDateDisplay(formatToDisplay(selectedDateStr)); setShowModal(true);
+  const openCreateModal = (targetDateStr?: string) => {
+    const dateStr = targetDateStr || selectedDateStr;
+    setEditingAppt({ date: dateStr, time: '09:00', status: 'scheduled', procedure: '', paciente_id: '' }); 
+    setManualName(''); setDateDisplay(formatToDisplay(dateStr)); setShowModal(true);
+  };
+
+  const selectCalendarDate = (date: Date) => {
+    const iso = toLocalDateStr(date);
+    setCurrentDate(date);
+    setDateDisplay(formatToDisplay(iso));
+  };
+
+  const shiftSelectedDay = (deltaDays: number) => {
+    const next = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + deltaDays);
+    selectCalendarDate(next);
+  };
+
+  const jumpToToday = () => {
+    selectCalendarDate(new Date());
   };
 
   const sendWhatsAppRemind = (appt: Appointment) => {
@@ -231,10 +292,8 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
   };
 
   const filtered = useMemo(() => {
-    return appointments
-      .filter(a => a.date === selectedDateStr)
-      .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
-  }, [appointments, selectedDateStr]);
+    return appointmentsByDate.get(selectedDateStr) || [];
+  }, [appointmentsByDate, selectedDateStr]);
 
   return (
     <div className="flex flex-col h-full bg-[#020617] overflow-hidden">
@@ -252,220 +311,240 @@ const Scheduling: React.FC<SchedulingProps> = ({ patients, appointments, setAppo
               <p className="text-[7px] font-black text-slate-500 uppercase tracking-[0.4em] mt-2">SM DENTAL • RECORDATORIOS ACTIVOS</p>
             </div>
           </div>
-          <div className="flex gap-3">
-            <button 
-              onClick={openCreateModal}
-              className="w-full sm:w-auto bg-primary text-white h-14 px-8 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 border-b-4 border-blue-700"
-            >
-              <span className="material-symbols-outlined text-xl">add_task</span> 
-              NUEVA CITA
-            </button>
-          </div>
+          <button 
+            onClick={() => openCreateModal()}
+            className="w-full sm:w-auto bg-primary text-white h-14 px-8 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 border-b-4 border-blue-700"
+          >
+            <span className="material-symbols-outlined text-xl">add_task</span> 
+            NUEVA CITA
+          </button>
         </div>
 
-        {/* CALENDARIO TORNASOL */}
-        <div className={`rounded-[40px] p-8 border border-white/5 shadow-2xl relative overflow-hidden transition-all duration-700 bg-gradient-to-br ${getMonthTornasolGradient(currentDate.getMonth())}`}>
-          <div className="absolute inset-0 bg-[#000000]/30 backdrop-blur-[1px] pointer-events-none"></div>
-          
-          {/* Marcador de campo de fútbol para Junio y Julio */}
-          {(currentDate.getMonth() === 5 || currentDate.getMonth() === 6) && (
-            <>
-              <div className="absolute inset-0 pointer-events-none opacity-[0.06] flex flex-col justify-between p-8">
-                <div className="border-4 border-dashed border-white h-full w-full rounded-[24px] relative flex items-center justify-center">
-                  <div className="absolute left-0 right-0 h-1 bg-white top-1/2 -translate-y-1/2"></div>
-                  <div className="size-40 border-4 border-white rounded-full flex items-center justify-center">
-                    <div className="size-3 bg-white rounded-full"></div>
-                  </div>
-                  <div className="absolute top-0 w-48 h-24 border-b-4 border-x-4 border-white left-1/2 -translate-x-1/2"></div>
-                  <div className="absolute bottom-0 w-48 h-24 border-t-4 border-x-4 border-white left-1/2 -translate-x-1/2"></div>
-                </div>
-              </div>
-              
-              {/* Balones de fútbol decorativos flotantes en las esquinas del fondo */}
-              <div className="absolute top-4 right-32 text-3xl opacity-[0.18] animate-bounce pointer-events-none select-none" style={{ animationDuration: '4s' }}>⚽</div>
-              <div className="absolute bottom-12 left-6 text-4xl opacity-[0.15] animate-spin pointer-events-none select-none" style={{ animationDuration: '12s' }}>⚽</div>
-              <div className="absolute top-1/2 right-4 text-2xl opacity-[0.12] animate-pulse pointer-events-none select-none" style={{ animationDuration: '3s' }}>⚽</div>
-              <div className="absolute bottom-6 right-24 text-3xl opacity-[0.2] animate-bounce pointer-events-none select-none" style={{ animationDuration: '5.5s' }}>⚽</div>
-            </>
-          )}
-          
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                <div className="flex items-baseline gap-3">
-                  <h3 className="text-4xl font-black text-white capitalize tracking-tighter drop-shadow-lg">
-                    {currentDate.toLocaleDateString('es-ES', { month: 'long' })}
-                  </h3>
-                  <span className="text-white/40 text-lg font-black">{currentDate.getFullYear()}</span>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))} className="size-11 bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition-all shadow-sm"><span className="material-symbols-outlined">chevron_left</span></button>
-                <button onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))} className="size-11 bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition-all shadow-sm"><span className="material-symbols-outlined">chevron_right</span></button>
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-7 gap-2">
-              {['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'].map(day => (
-                <div key={day} className="py-2 text-center text-[9px] font-black text-white/50 uppercase tracking-widest">{day}</div>
-              ))}
-              {calendarDays.map((date, idx) => {
-                if (!date) return <div key={idx}></div>;
-                const iso = toLocalDateStr(date);
-                const isSel = iso === selectedDateStr;
-                const dayAppts = appointments
-                  .filter(a => a.date === iso)
-                  .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
-                const isToday = iso === toLocalDateStr(new Date());
-                const isWC = currentDate.getMonth() === 5 || currentDate.getMonth() === 6;
-                
-                const hasBirthday = patients.some(p => {
-                  if(!p.fecha_nacimiento) return false;
-                  const [, pm, pd] = p.fecha_nacimiento.split('-').map(Number);
-                  return pm === (date.getMonth()+1) && pd === date.getDate();
-                });
+        {/* CALENDARIO + PANEL LATERAL */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="lg:col-span-7">
+            {/* CALENDARIO TORNASOL */}
+            <div className={`rounded-[40px] p-5 sm:p-8 border border-white/5 shadow-2xl relative overflow-hidden transition-all duration-700 bg-gradient-to-br ${getMonthTornasolGradient(currentDate.getMonth())}`}>
+              <div className="absolute inset-0 bg-[#000000]/30 backdrop-blur-[1px] pointer-events-none"></div>
 
-                return (
-                  <div 
-                    key={idx} 
-                    onClick={() => { setCurrentDate(date); setDateDisplay(formatToDisplay(iso)); }} 
-                    className={`relative aspect-square flex flex-col items-center justify-center rounded-[22px] cursor-pointer transition-all duration-300 border-2 group ${
-                      isSel 
-                        ? isWC 
-                          ? 'bg-yellow-400 border-yellow-300 text-slate-950 shadow-2xl shadow-yellow-500/30 scale-110' 
-                          : 'bg-white border-white text-slate-900 shadow-2xl scale-110' 
-                        : isWC
-                          ? 'bg-emerald-950/40 border-emerald-500/10 hover:bg-emerald-900/50 hover:border-emerald-400/30'
-                          : 'bg-white/5 border-white/5 hover:bg-white/10 hover:border-white/20'
-                    }`}
-                  >
-                    <span className={`text-[17px] font-black ${isSel ? 'text-slate-950' : (isToday ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]' : 'text-white/80')}`}>
-                      {date.getDate()}
-                    </span>
-                    
-                    {hasBirthday && !isSel && (
-                      <div className="absolute top-1 right-1 text-amber-400 drop-shadow-md animate-bounce">
-                        <span className="material-symbols-outlined text-[10px] font-black">cake</span>
-                      </div>
-                    )}
-
-                    {isToday && isWC && !isSel && (
-                      <div className="absolute top-1 left-1.5 text-[8px] animate-pulse drop-shadow-sm select-none">
-                        ⚽
-                      </div>
-                    )}
-
-                    <div className="absolute bottom-2 flex flex-wrap justify-center gap-0.5 max-w-[90%] px-1">
-                      {dayAppts.map((a, i) => {
-                        const totalAppts = dayAppts.length;
-                        const sizeClass = 
-                          totalAppts <= 2 ? 'size-2' : 
-                          totalAppts <= 4 ? 'size-1.5' : 
-                          totalAppts <= 6 ? 'size-[5px]' : 
-                          totalAppts <= 8 ? 'size-[4px]' : 'size-[3px]';
-                        return (
-                          <div 
-                            key={i} 
-                            className={`${sizeClass} rounded-full ${isSel ? 'bg-slate-950' : getApptDotColor(a.procedure)} shadow-sm transition-transform group-hover:scale-125`}
-                            title={`${a.patientName}: ${a.procedure}`}
-                          ></div>
-                        );
-                      })}
+              <div className="relative z-10">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-baseline gap-3">
+                      <h3 className="text-3xl sm:text-4xl font-black text-white capitalize tracking-tighter drop-shadow-lg">
+                        {currentDate.toLocaleDateString('es-ES', { month: 'long' })}
+                      </h3>
+                      <span className="text-white/40 text-lg font-black">{currentDate.getFullYear()}</span>
                     </div>
+                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-black text-white/90 uppercase tracking-widest">
+                      {monthAppointmentCount} {monthAppointmentCount === 1 ? 'cita en el mes' : 'citas en el mes'}
+                    </span>
                   </div>
-                );
-              })}
+                  <div className="flex items-center gap-2">
+                    {selectedDateStr !== todayStr && (
+                      <button
+                        type="button"
+                        onClick={jumpToToday}
+                        className="h-11 px-4 bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/30 rounded-2xl flex items-center gap-1.5 text-amber-300 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm"
+                        title="Ir al día de hoy"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">today</span>
+                        Hoy
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}
+                      className="size-11 bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition-all shadow-sm"
+                      title="Mes anterior"
+                    >
+                      <span className="material-symbols-outlined">chevron_left</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}
+                      className="size-11 bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition-all shadow-sm"
+                      title="Mes siguiente"
+                    >
+                      <span className="material-symbols-outlined">chevron_right</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-7 gap-2">
+                  {['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'].map(day => (
+                    <div key={day} className="py-2 text-center text-[9px] font-black text-white/60 uppercase tracking-widest">{day}</div>
+                  ))}
+                  {calendarDays.map((date, idx) => {
+                    if (!date) return <div key={idx}></div>;
+                    const iso = toLocalDateStr(date);
+                    const isSel = iso === selectedDateStr;
+                    const dayAppts = appointmentsByDate.get(iso) || [];
+                    const isToday = iso === todayStr;
+                    const hasBirthday = birthdaysByMonthDay.has(`${date.getMonth() + 1}-${date.getDate()}`);
+
+                    return (
+                      <div 
+                        key={idx} 
+                        onClick={() => selectCalendarDate(date)} 
+                        className={`relative aspect-square flex flex-col items-center justify-center rounded-[22px] cursor-pointer transition-all duration-300 border-2 group ${
+                          isSel 
+                            ? 'bg-white border-white text-slate-900 shadow-2xl scale-105' 
+                            : 'bg-slate-950/35 border-white/10 hover:bg-slate-950/55 hover:border-white/25'
+                        }`}
+                      >
+                        <span className={`text-[17px] font-black ${isSel ? 'text-slate-950' : (isToday ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]' : 'text-white/90')}`}>
+                          {date.getDate()}
+                        </span>
+                        
+                        {hasBirthday && !isSel && (
+                          <div className="absolute top-1 right-1 text-amber-400 drop-shadow-md animate-bounce">
+                            <span className="material-symbols-outlined text-[10px] font-black">cake</span>
+                          </div>
+                        )}
+
+                        <div className="absolute bottom-2 flex flex-wrap justify-center gap-0.5 max-w-[90%] px-1">
+                          {dayAppts.map((a, i) => {
+                            const totalAppts = dayAppts.length;
+                            const sizeClass = 
+                              totalAppts <= 2 ? 'size-2' : 
+                              totalAppts <= 4 ? 'size-1.5' : 
+                              totalAppts <= 6 ? 'size-[5px]' : 
+                              totalAppts <= 8 ? 'size-[4px]' : 'size-[3px]';
+                            return (
+                              <div 
+                                key={i} 
+                                className={`${sizeClass} rounded-full ${isSel ? 'bg-slate-950' : getApptDotColor(a.procedure)} shadow-sm transition-transform group-hover:scale-125`}
+                                title={`${a.patientName}: ${a.procedure}`}
+                              ></div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* CONTENIDO DEL DÍA (CUMPLEN & CITAS) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          
-          {/* CUMPLEAÑOS */}
-          {todaysBirthdays.length > 0 && (
-            <div className="lg:col-span-12 bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 rounded-[32px] p-6 border border-amber-500/30 shadow-xl animate-in slide-in-from-top-4 duration-500">
-               <div className="flex items-center gap-4 mb-4">
-                  <div className="size-10 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-lg animate-floating">
-                    <span className="material-symbols-outlined">cake</span>
-                  </div>
-                  <h3 className="text-[14px] font-black text-amber-500 uppercase tracking-[0.2em]">¡CUMPLEAÑOS DE HOY! ({todaysBirthdays.length})</h3>
-               </div>
-               <div className="flex flex-wrap gap-4">
-                 {todaysBirthdays.map(p => (
-                   <div key={p.id} className="flex items-center gap-4 bg-[#111827] border border-amber-500/20 p-4 rounded-2xl shadow-lg min-w-[280px]">
-                      <img src={p.photo} className="size-12 rounded-xl object-cover border-2 border-amber-500/20" />
-                      <div className="flex-1">
-                        <p className="text-sm font-black text-white leading-tight">{p.name.toUpperCase()}</p>
-                        <p className="text-[9px] font-bold text-amber-500 uppercase tracking-widest mt-1">Socio Dental Preferente</p>
-                      </div>
-                      <button 
-                        onClick={() => sendWhatsAppBirthday(p)}
-                        className="size-10 bg-[#25D366] text-white rounded-xl flex items-center justify-center hover:scale-110 active:scale-90 transition-all shadow-lg animate-whatsapp-pulse"
-                        title="Enviar Saludo Bonito"
-                      >
-                        <span className="material-symbols-outlined">celebration</span>
-                      </button>
-                   </div>
-                 ))}
-               </div>
-            </div>
-          )}
+          {/* PANEL LATERAL */}
+          <div className="lg:col-span-5 space-y-4">
+            {/* RESUMEN / LISTA DE ATENCIÓN DEL DÍA SELECCIONADO */}
+            <div className="bg-[#111827] rounded-[36px] p-6 border border-white/5 shadow-2xl flex flex-col lg:min-h-[540px] lg:max-h-[680px]">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-white/5">
+                 <div className="flex items-center gap-3">
+                    <div className="size-3 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
+                    <div>
+                      <h3 className="text-[14px] font-black text-white uppercase tracking-[0.15em]">
+                        Lista de Atención: {filtered.length} {filtered.length === 1 ? 'Paciente' : 'Pacientes'}
+                      </h3>
+                      <p className="text-[10px] font-bold text-slate-400 capitalize mt-0.5">
+                        {currentDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+                      </p>
+                    </div>
+                 </div>
+                 <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => shiftSelectedDay(-1)}
+                      className="size-9 rounded-xl bg-slate-900 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-all"
+                      title="Día anterior"
+                    >
+                      <span className="material-symbols-outlined text-lg">chevron_left</span>
+                    </button>
+                    <div className="px-4 py-2 bg-primary/20 border border-primary/20 rounded-full text-[10px] font-black text-primary uppercase tracking-[0.18em] shadow-inner">
+                      {selectedDateStr === todayStr ? 'Atención Hoy' : formatToDisplay(selectedDateStr)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => shiftSelectedDay(1)}
+                      className="size-9 rounded-xl bg-slate-900 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-all"
+                      title="Día siguiente"
+                    >
+                      <span className="material-symbols-outlined text-lg">chevron_right</span>
+                    </button>
+                 </div>
+              </div>
 
-          {/* CITAS */}
-          <div className="lg:col-span-12 bg-[#111827] rounded-[40px] p-8 border border-white/5 shadow-2xl min-h-[400px]">
-            <div className="flex items-center justify-between mb-8">
-               <div className="flex items-center gap-4">
-                  <div className="size-3 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                  <h3 className="text-[16px] font-black text-white uppercase tracking-[0.2em]">Lista de Atención: {filtered.length} Pacientes</h3>
-               </div>
-               <div className="px-6 py-2.5 bg-primary/20 border border-primary/20 rounded-full text-[10px] font-black text-primary uppercase tracking-[0.2em] shadow-inner">
-                  {selectedDateStr === toLocalDateStr(new Date()) ? 'Atención Hoy' : formatToDisplay(selectedDateStr)}
-               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {filtered.map(appt => (
-                <div key={appt.id} className={`p-6 rounded-[28px] border-2 bg-[#0f172a] shadow-xl group transition-all hover:scale-[1.02] flex flex-col justify-between gap-4 border-slate-800/60 hover:border-primary/40`}>
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-primary/10 text-white px-4 py-2 rounded-2xl font-black text-lg shadow-inner">
+              <div className="overflow-y-auto scrollbar-hide pr-1 flex-1 space-y-3">
+                {filtered.map(appt => (
+                  <div key={appt.id} className={`p-4 sm:p-5 rounded-[24px] border-2 bg-[#0f172a] shadow-xl group transition-all hover:scale-[1.01] flex items-center justify-between gap-3 border-slate-800/60 hover:border-primary/40`}>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="bg-primary/10 text-white px-3.5 py-2 rounded-2xl font-black text-base shadow-inner shrink-0">
                          {appt.time}
                       </div>
-                      <div className="flex flex-col">
-                        <h4 className="text-[15px] font-black text-white uppercase tracking-tight truncate max-w-[150px]">{appt.patientName}</h4>
+                      <div className="flex flex-col min-w-0 flex-1">
+                        <h4 className="text-[14px] font-black text-white uppercase tracking-tight truncate">{appt.patientName}</h4>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                           <div className={`size-2 rounded-full ${getApptDotColor(appt.procedure)}`}></div>
-                           <p className="text-[9px] font-bold text-slate-400 uppercase truncate tracking-widest">{appt.procedure}</p>
+                           <div className={`size-2 rounded-full shrink-0 ${getApptDotColor(appt.procedure)}`}></div>
+                           <p className="text-[10px] font-bold text-slate-400 uppercase truncate tracking-wider">{appt.procedure}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1.5 shrink-0">
                        <button 
                         onClick={() => sendWhatsAppRemind(appt)}
-                        className="size-11 bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all shadow-sm border border-emerald-500/20"
+                        className="size-10 bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all shadow-sm border border-emerald-500/20"
                         title="Recordar Cita"
                        >
-                         <span className="material-symbols-outlined text-xl">send_and_archive</span>
+                         <span className="material-symbols-outlined text-lg">send_and_archive</span>
                        </button>
                        <button 
                         onClick={() => setAuthDeleteId(appt.id)} 
-                        className="size-11 bg-rose-500/10 text-rose-500 rounded-2xl flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-lg border border-rose-500/20"
+                        className="size-10 bg-rose-500/10 text-rose-500 rounded-2xl flex items-center justify-center transition-all opacity-70 lg:opacity-0 lg:group-hover:opacity-100 hover:bg-rose-500 hover:text-white shadow-lg border border-rose-500/20"
                         title="Anular Cita"
                        >
-                        <span className="material-symbols-outlined text-xl">close</span>
+                        <span className="material-symbols-outlined text-lg">close</span>
                        </button>
                     </div>
                   </div>
-                </div>
-              ))}
-              {filtered.length === 0 && (
-                <div className="col-span-full py-20 flex flex-col items-center justify-center opacity-10 gap-6 grayscale">
-                  <span className="material-symbols-outlined text-[100px] font-light">calendar_add_on</span>
-                  <p className="text-[12px] font-black uppercase tracking-[0.4em] text-white">Sin pacientes programados para esta fecha</p>
-                </div>
-              )}
+                ))}
+                {filtered.length === 0 && (
+                  <div className="col-span-full py-16 flex flex-col items-center justify-center opacity-20 gap-4 grayscale text-center">
+                    <span className="material-symbols-outlined text-[72px] font-light">calendar_add_on</span>
+                    <p className="text-[11px] font-black uppercase tracking-[0.3em] text-white">Sin pacientes programados para esta fecha</p>
+                    <button
+                      type="button"
+                      onClick={() => openCreateModal(selectedDateStr)}
+                      className="mt-2 px-5 py-2.5 rounded-xl bg-primary/20 text-primary text-[10px] font-black uppercase tracking-widest border border-primary/30 hover:bg-primary hover:text-white transition-all"
+                    >
+                      + Agendar cita este día
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {/* CUMPLEAÑOS */}
+            {todaysBirthdays.length > 0 && (
+              <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 rounded-[32px] p-5 border border-amber-500/30 shadow-xl animate-in slide-in-from-top-4 duration-500">
+                 <div className="flex items-center gap-3 mb-3">
+                    <div className="size-9 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-lg animate-floating">
+                      <span className="material-symbols-outlined text-lg">cake</span>
+                    </div>
+                    <h3 className="text-[12px] font-black text-amber-500 uppercase tracking-[0.2em]">¡CUMPLEAÑOS DE HOY! ({todaysBirthdays.length})</h3>
+                 </div>
+                 <div className="flex flex-wrap gap-3">
+                   {todaysBirthdays.map(p => (
+                     <div key={p.id} className="flex items-center gap-3 bg-[#111827] border border-amber-500/20 p-3 rounded-2xl shadow-lg flex-1 min-w-[240px]">
+                        <img src={p.photo} className="size-10 rounded-xl object-cover border-2 border-amber-500/20" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-black text-white leading-tight truncate">{p.name.toUpperCase()}</p>
+                          <p className="text-[9px] font-bold text-amber-500 uppercase tracking-widest mt-0.5">Socio Dental Preferente</p>
+                        </div>
+                        <button 
+                          onClick={() => sendWhatsAppBirthday(p)}
+                          className="size-9 bg-[#25D366] text-white rounded-xl flex items-center justify-center hover:scale-110 active:scale-90 transition-all shadow-lg animate-whatsapp-pulse shrink-0"
+                          title="Enviar Saludo Bonito"
+                        >
+                          <span className="material-symbols-outlined text-lg">celebration</span>
+                        </button>
+                     </div>
+                   ))}
+                 </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { ViewMode, Patient, ClinicalService, InventoryNote, AppNotification, User, Tooth, AdvancePayment, ClinicalNote, Treatment, NotificationSoundProfile, RecentActivity } from './types';
+import { ViewMode, Patient, ClinicalService, InventoryNote, AppNotification, User, Tooth, AdvancePayment, ClinicalNote, Treatment, NotificationSoundProfile, RecentActivity, ReceiptItem } from './types';
 import { INITIAL_TEETH_IDS, MOCK_SERVICES } from './constants';
 import { supabase } from './services/supabaseClient';
 import Sidebar from './components/Sidebar';
@@ -146,6 +146,8 @@ const App: React.FC = () => {
   const [localStorageChangeTrigger, setLocalStorageChangeTrigger] = useState(0);
   const [showNewPatientsPrompt, setShowNewPatientsPrompt] = useState(false);
   const [downloadProgressInfo, setDownloadProgressInfo] = useState<{ current: number; total: number; currentName: string } | null>(null);
+  const dismissedPatientIdsRef = useRef<Set<string>>(new Set());
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   useEffect(() => {
     try {
@@ -411,26 +413,65 @@ const App: React.FC = () => {
     }, 450);
   };
 
+  const fetchAllRows = async <T = any>(
+    buildQuery: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>
+  ): Promise<T[]> => {
+    const PAGE_SIZE = 1000;
+    const allRows: T[] = [];
+    let from = 0;
+
+    while (true) {
+      const to = from + PAGE_SIZE - 1;
+      const { data, error } = await buildQuery(from, to);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      allRows.push(...data);
+      if (data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+    }
+
+    return allRows;
+  };
+
   const fetchAllData = async (silent = false) => {
     if (!silent) setIsSyncing(true);
     try {
-      const { data: dbFinanzas } = await supabase.from('finanzas').select('*').order('fecha', { ascending: false });
-      const { data: dbGaleria } = await supabase.from('galeria_clinica').select('id, paciente_id, fecha, descripcion').order('fecha', { ascending: false });
-      // FIX: Leer de la vista pacientes_activos
-      const { data: dbPatients } = await supabase.from('pacientes_activos').select('*').order('created_at', { ascending: false });
-      // const { data: dbActivities } = await supabase.from('actividades').select('*').order('created_at', { ascending: false }).limit(40); // Removed fetching activities
-      
-      // if (dbActivities) { // Removed setting recent activities
-      //   setRecentActivities(dbActivities.map(a => ({
-      //     id: a.id,
-      //     type: a.type as any,
-      //     description: a.description,
-      //     patientName: a.patient_name,
-      //     timestamp: a.created_at,
-      //     amount: a.amount,
-      //     author: a.author
-      //   })));
-      // }
+      const [dbFinanzas, dbGaleria, dbPatients, dbCitas, dbInvRes] = await Promise.all([
+        fetchAllRows((from, to) =>
+          supabase
+            .from('finanzas')
+            .select('*')
+            .order('fecha', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllRows((from, to) =>
+          supabase
+            .from('galeria_clinica')
+            .select('id, paciente_id, fecha, descripcion')
+            .order('fecha', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        // FIX: Leer de la vista pacientes_activos
+        fetchAllRows((from, to) =>
+          supabase
+            .from('pacientes_activos')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllRows((from, to) =>
+          supabase
+            .from('citas')
+            .select('*, pacientes(nombres, apellidos, telefono)')
+            .order('fecha', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        supabase.from('inventario').select('*').order('fecha', { ascending: false }),
+      ]);
 
       if (dbPatients) {
         setPatients(dbPatients.map(p => {
@@ -508,14 +549,13 @@ const App: React.FC = () => {
         }));
       }
 
-      const { data: dbCitas } = await supabase.from('citas').select('*, pacientes(nombres, apellidos, telefono)').order('fecha', { ascending: true });
       if (dbCitas) {
         setAppointments(dbCitas.map(c => ({
           id: c.id,
           paciente_id: c.paciente_id,
-          patientName: c.pacientes ? `${c.pacientes.nombres} ${c.pacientes.apellidos}`.trim() || `Paciente Cita: ${c.id.substring(0,5)}` : (c.motivo?.includes('|') ? c.motivo.split('|')[0].trim() : 'Desconocido'),
-          procedure: c.pacientes ? c.motivo : (c.motivo?.includes('|') ? c.motivo.split('|')[1].trim() : c.motivo),
-          date: c.fecha,
+          patientName: c.pacientes ? `${c.pacientes.nombres} ${c.pacientes.apellidos}`.trim() || `Paciente Cita: ${c.id.substring(0,5)}` : (c.motivo?.includes('|') ? c.motivo.split('|')[0].trim() : (c.motivo || 'Paciente Externo')),
+          procedure: c.pacientes ? c.motivo : (c.motivo?.includes('|') ? c.motivo.split('|')[1].trim() : 'Consulta General'),
+          date: c.fecha ? (c.fecha.includes('T') ? c.fecha.split('T')[0] : c.fecha.split(' ')[0]) : '',
           time: c.hora,
           color: 'primary',
           status: c.estado === 'completado' ? 'completed' : 'scheduled',
@@ -523,7 +563,7 @@ const App: React.FC = () => {
         })));
       }
 
-      const { data: dbInv } = await supabase.from('inventario').select('*').order('fecha', { ascending: false });
+      const dbInv = dbInvRes?.data;
       if (dbInv) {
         setInventoryNotes(dbInv.map(n => ({ id: n.id, text: n.texto, author: n.author, date: n.fecha, time: n.hora, status: n.status as 'pending' | 'completed' })));
       }
@@ -1117,7 +1157,7 @@ const App: React.FC = () => {
             {/* Botones de Confirmación: 'Sí' descarga todos los nuevos, 'No' que no pase nada */}
             <div className="w-full flex flex-col sm:flex-row gap-3">
               <button
-                onClick={() => handleDeclineDownloadNew(false)}
+                onClick={handleDeclineDownloadNew}
                 disabled={isBulkDownloading}
                 className="flex-1 h-12 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 hover:text-white font-black text-xs uppercase tracking-wider rounded-2xl transition-all active:scale-95 border border-slate-700 cursor-pointer order-2 sm:order-1 flex items-center justify-center"
               >

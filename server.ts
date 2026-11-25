@@ -79,6 +79,26 @@ let cachedCitas: any[] = [];
 let lastCacheFetch: number = 0;
 const CACHE_TTL_MS = 15 * 60 * 1000; // Recargar de Base de Datos sólo una vez cada 15 minutos en background
 
+async function fetchAllCitasRows(
+  buildQuery: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>
+): Promise<any[]> {
+  const PAGE_SIZE = 1000;
+  const allRows: any[] = [];
+  let from = 0;
+
+  while (true) {
+    const to = from + PAGE_SIZE - 1;
+    const { data, error } = await buildQuery(from, to);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    allRows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return allRows;
+}
+
 async function refreshAppointmentsCache(force = false) {
   const now = Date.now();
   // Evitamos llamadas innecesarias a Supabase si ya tenemos los datos y no expiró el TTL
@@ -88,15 +108,16 @@ async function refreshAppointmentsCache(force = false) {
 
   try {
     console.log("[CACHE] Refrescando copia local de citas de hoy/futuras desde Supabase para optimizar consumo...");
-    const { data: dbCitas, error } = await supabase
-      .from("citas")
-      .select("*, pacientes(nombres, apellidos)")
-      .eq("estado", "scheduled")
-      .eq("recordatorio_enviado", false);
-
-    if (error) {
-      throw error;
-    }
+    const dbCitas = await fetchAllCitasRows((from, to) =>
+      supabase
+        .from("citas")
+        .select("*, pacientes(nombres, apellidos)")
+        .eq("estado", "scheduled")
+        .eq("recordatorio_enviado", false)
+        .order("fecha", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
 
     cachedCitas = dbCitas || [];
     lastCacheFetch = now;
@@ -327,14 +348,15 @@ app.get("/api/notifications/calendar.ics", async (req, res) => {
     console.log("[CALENDAR] Generando feed iCal en tiempo real para el celular del doctor...");
     
     // Obtener citas programadas de la base de datos
-    const { data: dbCitas, error } = await supabase
-      .from("citas")
-      .select("*, pacientes(nombres, apellidos)")
-      .eq("estado", "scheduled");
-
-    if (error) {
-      throw error;
-    }
+    const dbCitas = await fetchAllCitasRows((from, to) =>
+      supabase
+        .from("citas")
+        .select("*, pacientes(nombres, apellidos)")
+        .eq("estado", "scheduled")
+        .order("fecha", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
 
     const citas = dbCitas || [];
     
