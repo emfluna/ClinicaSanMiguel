@@ -134,24 +134,33 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, appointments, inventory
       label: selectedDate === todayStr ? 'CITAS HOY' : 'CITAS DEL DÍA', 
       value: filteredAppointments.length.toString(), 
       icon: 'calendar_month', 
-      color: 'text-primary', 
-      bg: 'bg-primary/10 dark:bg-primary/20',
+      color: 'text-indigo-600 dark:text-indigo-400', 
+      bg: 'bg-indigo-100/80 dark:bg-indigo-900/40',
+      cardBg: 'bg-indigo-50/75 dark:bg-indigo-950/25 border-indigo-200/70 dark:border-indigo-800/40',
+      labelColor: 'text-indigo-600/80 dark:text-indigo-300/80',
+      glowBg: 'bg-indigo-400/15',
       action: () => onViewChange && onViewChange(ViewMode.APPOINTMENTS)
     },
     { 
       label: 'PEDIDOS', 
       value: pendingInventoryCount.toString(), 
       icon: 'inventory', 
-      color: 'text-amber-500', 
-      bg: 'bg-amber-50 dark:bg-amber-900/20',
+      color: 'text-amber-600 dark:text-amber-400', 
+      bg: 'bg-amber-100/80 dark:bg-amber-900/40',
+      cardBg: 'bg-amber-50/75 dark:bg-amber-950/25 border-amber-200/70 dark:border-amber-800/40',
+      labelColor: 'text-amber-700/80 dark:text-amber-300/80',
+      glowBg: 'bg-amber-400/15',
       action: () => onViewChange && onViewChange(ViewMode.SERVICES)
     },
     { 
       label: 'PACIENTES', 
       value: patients.length.toString(), 
       icon: 'groups', 
-      color: 'text-blue-500', 
-      bg: 'bg-blue-50 dark:bg-blue-900/20',
+      color: 'text-sky-600 dark:text-sky-400', 
+      bg: 'bg-sky-100/80 dark:bg-sky-900/40',
+      cardBg: 'bg-sky-50/75 dark:bg-sky-950/25 border-sky-200/70 dark:border-sky-800/40',
+      labelColor: 'text-sky-700/80 dark:text-sky-300/80',
+      glowBg: 'bg-sky-400/15',
       action: () => onViewChange && onViewChange(ViewMode.PATIENTS_LIST)
     },
     { 
@@ -160,8 +169,11 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, appointments, inventory
       penValue: `S/ ${selectedDayIncome.pen.toLocaleString('es-PE', {minimumFractionDigits: 2})}`,
       usdValue: `$${selectedDayIncome.usd.toLocaleString('en-US', {minimumFractionDigits: 2})}`, 
       icon: 'payments', 
-      color: 'text-emerald-500', 
-      bg: 'bg-emerald-50 dark:bg-emerald-900/20',
+      color: 'text-emerald-600 dark:text-emerald-400', 
+      bg: 'bg-emerald-100/80 dark:bg-emerald-900/40',
+      cardBg: 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-800/40',
+      labelColor: 'text-emerald-700/80 dark:text-emerald-300/80',
+      glowBg: 'bg-emerald-400/15',
       action: () => onViewChange && onViewChange(ViewMode.FINANCES)
     },
   ];
@@ -317,11 +329,11 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, appointments, inventory
           <div 
             key={idx} 
             onClick={() => stat.action && stat.action()}
-            className="bg-white dark:bg-slate-900 p-5 lg:p-6 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between min-h-[120px] lg:min-h-[150px] relative hover:shadow-xl transition-all cursor-pointer group overflow-hidden"
+            className={`${stat.cardBg} p-5 lg:p-6 rounded-[32px] shadow-sm border flex flex-col justify-between min-h-[120px] lg:min-h-[150px] relative hover:shadow-xl transition-all cursor-pointer group overflow-hidden`}
           >
             <div className="flex items-start justify-between relative z-10">
-              <span className="text-slate-400 dark:text-slate-500 text-[8px] lg:text-[10px] font-black uppercase tracking-[0.15em]">{stat.label}</span>
-              <div className={`size-8 lg:size-10 ${stat.bg} rounded-xl flex items-center justify-center border border-white/10 transition-transform group-hover:scale-110`}>
+              <span className={`${stat.labelColor} text-[8px] lg:text-[10px] font-black uppercase tracking-[0.15em]`}>{stat.label}</span>
+              <div className={`size-8 lg:size-10 ${stat.bg} rounded-xl flex items-center justify-center border border-white/40 dark:border-white/10 transition-transform group-hover:scale-110`}>
                 <span className={`material-symbols-outlined ${stat.color} text-lg lg:text-2xl`}>{stat.icon}</span>
               </div>
             </div>
@@ -330,13 +342,13 @@ const Dashboard: React.FC<DashboardProps> = ({ patients, appointments, inventory
               {stat.isCurrency ? (
                 <div className="mt-1 space-y-0.5">
                    <p className="text-[20px] lg:text-[28px] font-black text-slate-900 dark:text-white leading-none tracking-tighter truncate">{stat.penValue}</p>
-                   <p className="text-[13px] lg:text-[17px] font-black text-emerald-500 leading-none tracking-tight opacity-90 truncate">{stat.usdValue}</p>
+                   <p className="text-[13px] lg:text-[17px] font-black text-emerald-600 dark:text-emerald-400 leading-none tracking-tight opacity-90 truncate">{stat.usdValue}</p>
                 </div>
               ) : (
                 <p className="text-[32px] lg:text-[42px] font-black text-slate-900 dark:text-white leading-none tracking-tighter">{stat.value}</p>
               )}
             </div>
-            <div className="absolute -bottom-10 -right-10 size-32 bg-primary/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className={`absolute -bottom-10 -right-10 size-32 ${stat.glowBg} rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity`}></div>
           </div>
         ))}
       </div>

@@ -12,11 +12,14 @@ interface SidebarProps {
   onDownloadAllNewZips: () => void; // Nueva prop para la descarga masiva
   patientsNeedingBackupCount: number; // Nueva prop para el conteo
   isBulkDownloading: boolean; // Nueva prop para el estado de descarga
+  isOdontogramMinimized?: boolean;
+  hasUnsavedOdontogram?: boolean;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
   currentView, onViewChange, onNewPatient, shortcuts = [], onSelectPatient, onHide,
-  onDownloadAllNewZips, patientsNeedingBackupCount, isBulkDownloading
+  onDownloadAllNewZips, patientsNeedingBackupCount, isBulkDownloading,
+  isOdontogramMinimized = false, hasUnsavedOdontogram = false
 }) => {
   const navItems = [
     { mode: ViewMode.DASHBOARD, icon: 'dashboard', label: 'Panel Principal', color: 'text-blue-500' },
@@ -72,14 +75,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.mode}
               onClick={() => onViewChange(item.mode)}
-              className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+              className={`flex items-center justify-between gap-2 px-3 py-3 rounded-xl transition-all duration-200 ${
                 currentView === item.mode 
                   ? 'bg-primary/10 dark:bg-primary/20 text-primary font-black shadow-sm' 
                   : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <span className={`material-symbols-outlined ${currentView === item.mode ? 'text-primary' : item.color}`}>{item.icon}</span>
-              <span className="text-sm">{item.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <span className={`material-symbols-outlined ${currentView === item.mode ? 'text-primary' : item.color}`}>{item.icon}</span>
+                <span className="text-sm truncate">{item.label}</span>
+              </span>
+              {item.mode === ViewMode.ODONTOGRAM && isOdontogramMinimized && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider shrink-0 shadow-sm">
+                  {hasUnsavedOdontogram && <span className="size-1.5 rounded-full bg-white animate-pulse"></span>}
+                  En curso
+                </span>
+              )}
             </button>
           ))}
         </nav>

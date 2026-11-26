@@ -15,7 +15,7 @@ import FinanceReport from './components/FinanceReport';
 import FinanceProtection from './components/FinanceProtection';
 import Services from './components/Services';
 import Settings from './components/Settings';
-import OdontogramDigital from './components/OdontogramDigital';
+import OdontogramDigital, { OdontogramSessionStatus } from './components/OdontogramDigital';
 import BackupVigilante from './components/BackupVigilante';
 import { downloadPatientZip as _downloadPatientZipUtil } from './utils/patientExportUtils';
 import { backblazeService } from './services/backblaze';
@@ -54,6 +54,12 @@ const App: React.FC = () => {
 
   const [currentView, setCurrentView] = useState<ViewMode>(ViewMode.DASHBOARD);
   const [lastNonOdontogramView, setLastNonOdontogramView] = useState<ViewMode>(ViewMode.DASHBOARD);
+  const [isOdontogramMounted, setIsOdontogramMounted] = useState(false);
+  const [isOdontogramMinimized, setIsOdontogramMinimized] = useState(false);
+  const [odontogramSessionStatus, setOdontogramSessionStatus] = useState<OdontogramSessionStatus>({
+    mode: '2d',
+    hasUnsavedChanges: false,
+  });
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [inventoryNotes, setInventoryNotes] = useState<InventoryNote[]>([]);
@@ -67,11 +73,37 @@ const App: React.FC = () => {
     if (currentView !== ViewMode.ODONTOGRAM && v === ViewMode.ODONTOGRAM) {
       setLastNonOdontogramView(currentView);
     }
+    if (v === ViewMode.ODONTOGRAM) {
+      setIsOdontogramMounted(true);
+      setIsOdontogramMinimized(false);
+    }
     if (v === ViewMode.PATIENTS && !selectedPatientId && patients.length > 0) {
       setSelectedPatientId(patients[0].id);
     }
     setCurrentView(v);
     if (window.innerWidth < 1024) setIsSidebarVisible(false);
+  };
+
+  const handleMinimizeOdontogram = () => {
+    setIsOdontogramMounted(true);
+    setIsOdontogramMinimized(true);
+    setCurrentView(lastNonOdontogramView === ViewMode.ODONTOGRAM ? ViewMode.DASHBOARD : lastNonOdontogramView);
+  };
+
+  const handleRestoreOdontogram = () => {
+    if (currentView !== ViewMode.ODONTOGRAM) {
+      setLastNonOdontogramView(currentView);
+    }
+    setIsOdontogramMounted(true);
+    setIsOdontogramMinimized(false);
+    setCurrentView(ViewMode.ODONTOGRAM);
+    if (window.innerWidth < 1024) setIsSidebarVisible(false);
+  };
+
+  const handleExitOdontogram = () => {
+    setIsOdontogramMinimized(false);
+    setIsOdontogramMounted(false);
+    setCurrentView(lastNonOdontogramView === ViewMode.ODONTOGRAM ? ViewMode.DASHBOARD : lastNonOdontogramView);
   };
 
   const handleSelectPatient = (id: string, initialTab: 'summary' | 'caja' = 'summary') => {
@@ -892,11 +924,21 @@ const App: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-background-light dark:bg-background-dark overflow-hidden transition-colors duration-300 relative">
-      {currentView === ViewMode.ODONTOGRAM ? (
-        <main className="h-screen w-screen overflow-y-auto bg-slate-50 dark:bg-slate-950">
+      {(currentView === ViewMode.ODONTOGRAM || isOdontogramMounted) && (
+        <main
+          className={
+            currentView === ViewMode.ODONTOGRAM
+              ? 'h-screen w-screen overflow-y-auto bg-slate-50 dark:bg-slate-950'
+              : 'hidden'
+          }
+          aria-hidden={currentView !== ViewMode.ODONTOGRAM}
+        >
           <OdontogramDigital
             patients={patients}
-            onExit={() => setCurrentView(lastNonOdontogramView || ViewMode.DASHBOARD)}
+            isMinimized={currentView !== ViewMode.ODONTOGRAM}
+            onMinimize={handleMinimizeOdontogram}
+            onExit={handleExitOdontogram}
+            onSessionStatusChange={setOdontogramSessionStatus}
             onAssociateCapture={async (pid, du, n) => { 
               // Reemplazar capturas anteriores de odontograma para este paciente para ahorrar espacio en base de datos
               await supabase
@@ -929,7 +971,8 @@ const App: React.FC = () => {
             }}
           />
         </main>
-      ) : (
+      )}
+      {currentView !== ViewMode.ODONTOGRAM && (
         <>
           {/* Sidebar con Overlay para móviles */}
           {isSidebarVisible && (
@@ -953,6 +996,8 @@ const App: React.FC = () => {
               onDownloadAllNewZips={handleDownloadAllNeededZips}
               patientsNeedingBackupCount={patientsNeedingBackup.size}
               isBulkDownloading={isBulkDownloading}
+              isOdontogramMinimized={isOdontogramMinimized}
+              hasUnsavedOdontogram={odontogramSessionStatus.hasUnsavedChanges}
             />
           </div>
 
@@ -1027,6 +1072,34 @@ const App: React.FC = () => {
             </main>
           </div>
         </>
+      )}
+      {isOdontogramMounted && isOdontogramMinimized && currentView !== ViewMode.ODONTOGRAM && (
+        <div className="fixed bottom-4 right-4 z-[350] flex items-center gap-3 pl-3 pr-2 py-2 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-amber-400/50 shadow-2xl backdrop-blur-md">
+          <div className="size-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+            <span className="material-symbols-outlined text-lg">dentistry</span>
+          </div>
+          <div className="min-w-0 max-w-[200px]">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                Odontograma en curso
+              </span>
+              {odontogramSessionStatus.hasUnsavedChanges && (
+                <span className="size-2 rounded-full bg-amber-400 animate-pulse shrink-0" title="Cambios sin guardar"></span>
+              )}
+            </div>
+            <p className="text-xs font-bold text-white truncate">
+              {odontogramSessionStatus.patientName || `Modo ${odontogramSessionStatus.mode === '2d' ? 'Mapa 2D' : 'Clásico'} • Sin paciente`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRestoreOdontogram}
+            className="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-base">open_in_full</span>
+            <span>Restaurar</span>
+          </button>
+        </div>
       )}
       {isNewPatientModalOpen && <NewPatientModal patient={patientToEdit} onClose={() => setIsNewPatientModalOpen(false)} onSubmit={handleNewPatientSubmit} />}
       {isInstallModalOpen && (

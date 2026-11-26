@@ -34,10 +34,19 @@ interface ClinicalComment {
   timestamp: string;
 }
 
+export interface OdontogramSessionStatus {
+  patientName?: string;
+  mode: '2d' | 'classic';
+  hasUnsavedChanges: boolean;
+}
+
 interface OdontogramDigitalProps {
   patients: Patient[];
   onAssociateCapture?: (patientId: string, dataUrl: string, notes: string) => void | Promise<void>;
   onExit?: () => void;
+  onMinimize?: () => void;
+  isMinimized?: boolean;
+  onSessionStatusChange?: (status: OdontogramSessionStatus) => void;
 }
 
 const normalizeDob2D = (raw?: string | null): string | null => {
@@ -99,7 +108,14 @@ type PendingUnsavedAction =
   | { type: 'exit'; description: string }
   | { type: 'navigate'; targetButton: HTMLElement; description: string };
 
-const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssociateCapture, onExit }) => {
+const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({
+  patients,
+  onAssociateCapture,
+  onExit,
+  onMinimize,
+  isMinimized = false,
+  onSessionStatusChange,
+}) => {
   const [odontogramMode, setOdontogramMode] = useState<'2d' | 'classic'>('2d');
   const [isCapturing2D, setIsCapturing2D] = useState(false);
   const [captureError2D, setCaptureError2D] = useState('');
@@ -173,7 +189,23 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
   }, [odontogramMode]);
 
   useEffect(() => {
-    if (odontogramMode !== '2d' || !hasUnsavedChanges2D) return;
+    onSessionStatusChange?.({
+      patientName: selectedPatient2D?.name,
+      mode: odontogramMode,
+      hasUnsavedChanges: hasUnsavedChanges2D,
+    });
+  }, [onSessionStatusChange, selectedPatient2D?.name, odontogramMode, hasUnsavedChanges2D]);
+
+  useEffect(() => {
+    if (isMinimized) return;
+    const rafId = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isMinimized]);
+
+  useEffect(() => {
+    if (isMinimized || odontogramMode !== '2d' || !hasUnsavedChanges2D) return;
 
     const handleDocumentClickCapture = (event: MouseEvent) => {
       if (bypassNavGuardRef.current || pendingAction || showPatientModal) return;
@@ -196,18 +228,23 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
       });
     };
 
+    document.addEventListener('click', handleDocumentClickCapture, true);
+    return () => {
+      document.removeEventListener('click', handleDocumentClickCapture, true);
+    };
+  }, [isMinimized, odontogramMode, hasUnsavedChanges2D, pendingAction, showPatientModal, selectedPatientId2D]);
+
+  useEffect(() => {
+    if (odontogramMode !== '2d' || !hasUnsavedChanges2D) return;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
-
-    document.addEventListener('click', handleDocumentClickCapture, true);
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
-      document.removeEventListener('click', handleDocumentClickCapture, true);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [odontogramMode, hasUnsavedChanges2D, pendingAction, showPatientModal, selectedPatientId2D]);
+  }, [odontogramMode, hasUnsavedChanges2D]);
 
   // Incrementado para mejor visibilidad y evitar que los números toquen el borde
   const toothBoxSize = 24; 
@@ -801,16 +838,27 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
       }`}
     >
       <div className="flex flex-wrap justify-between items-center gap-2 px-1 shrink-0">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {onExit && (
             <button
               type="button"
               onClick={handleExitRequest}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-sm transition-all cursor-pointer shrink-0"
-              title="Volver a la vista de la clínica"
+              className="h-9 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 hover:bg-rose-600 hover:text-white hover:border-rose-600 shadow-sm transition-all cursor-pointer shrink-0"
+              title="Salir del odontograma y cerrar sesión actual"
             >
               <span className="material-symbols-outlined text-base">arrow_back</span>
               <span>Volver</span>
+            </button>
+          )}
+          {onMinimize && (
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="h-9 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm shadow-amber-500/20 active:scale-95 transition-all cursor-pointer shrink-0"
+              title="Minimizar odontograma para avanzar otros pacientes sin perder cambios"
+            >
+              <span className="material-symbols-outlined text-base">minimize</span>
+              <span>Minimizar</span>
             </button>
           )}
           <div className="size-9 bg-primary/10 rounded-xl flex items-center justify-center text-primary shadow-inner">
@@ -822,14 +870,14 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
         </div>
         
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <div className="flex items-center p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-300/80 dark:border-slate-700 shadow-inner">
             <button
               type="button"
               onClick={() => handleModeChangeRequest('2d')}
-              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                 odontogramMode === '2d'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                  : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100/80 dark:hover:bg-blue-950/40'
               }`}
             >
               <span className="material-symbols-outlined text-sm">grid_view</span>
@@ -838,10 +886,10 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
             <button
               type="button"
               onClick={() => handleModeChangeRequest('classic')}
-              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                 odontogramMode === 'classic'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                  ? 'bg-violet-600 text-white shadow-md shadow-violet-600/25'
+                  : 'text-violet-700 dark:text-violet-300 hover:bg-violet-100/80 dark:hover:bg-violet-950/40'
               }`}
             >
               <span className="material-symbols-outlined text-sm">apps</span>
@@ -849,14 +897,16 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
             </button>
           </div>
 
-          <button 
-            onClick={odontogramMode === '2d' ? handleCapture2D : handleCapture}
-            disabled={odontogramMode === '2d' && isCapturing2D}
-            className="h-9 px-4 bg-emerald-600 text-white rounded-xl font-black text-[11px] uppercase tracking-widest shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition-all"
-          >
-            <span className="material-symbols-outlined text-base">photo_camera</span>
-            <span>{odontogramMode === '2d' && isCapturing2D ? 'PREPARANDO PNG…' : 'CAPTURAR MAPA'}</span>
-          </button>
+          {odontogramMode === 'classic' && (
+            <button
+              type="button"
+              onClick={handleCapture}
+              className="h-9 px-4 bg-emerald-600 text-white rounded-xl font-black text-[11px] uppercase tracking-widest shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base">photo_camera</span>
+              <span>CAPTURAR MAPA</span>
+            </button>
+          )}
         </div>
       </div>
 
