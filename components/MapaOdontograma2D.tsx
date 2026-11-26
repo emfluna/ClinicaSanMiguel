@@ -1,9 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  OdontogramShell,
+  CariesCard,
+  CaseDiagnosesModal,
+  DiagnosesCard,
+  FillingsCard,
+  OdontogramChartSurface,
+  OdontogramProvider,
+  OdontogramTopbar,
+  OrthodonticsCard,
+  PerioChart,
+  RootPeriodontiumCard,
+  ToothDetailsCard,
+  ToothInfoSurface,
+  acceptDualStateConfirm,
+  cancelDualStateConfirm,
   clearSelection,
-  compareExams,
+  closePerioOverlay,
   exportImage,
   formatToothLabel,
   getOdontogramSummary,
@@ -12,7 +25,11 @@ import {
   hasAnyPerioData,
   importStatus,
   onStateChange,
+  openPerioOverlay,
+  resetTooth,
+  rewireControls,
   setPdfSettings,
+  useOdontogramUi,
 } from "react-advanced-odontogram";
 import "react-advanced-odontogram/style.css";
 import "./MapaOdontograma2D.css";
@@ -41,6 +58,8 @@ type MapaOdontograma2DProps = {
   darkMode?: boolean;
   showCaptureButton?: boolean;
   onRequestExport?: () => void;
+  onExitOdontogram?: () => void;
+  bottomCenterSlot?: ReactNode;
   patients?: MapaOdontograma2DPatientOption[];
   selectedPatientId?: string;
   onSelectPatient?: (patientId: string) => void;
@@ -111,6 +130,19 @@ export function cargarEstadoJsonOdontograma2D(
     includeOdontogramText: true,
     includeOdontogramTable: true,
   });
+
+  if (typeof window !== "undefined") {
+    window.requestAnimationFrame(() => {
+      const root = document.querySelector(".mapa-odontograma-2d-light");
+      if (!root || root.querySelector(".tooth-tile.active")) return;
+      const tile =
+        root.querySelector('.tooth-tile[data-tooth="11"]') ||
+        root.querySelector(".tooth-tile");
+      if (tile instanceof HTMLElement) {
+        tile.click();
+      }
+    });
+  }
 }
 
 export function obtenerEstadoJsonOdontograma2D() {
@@ -748,265 +780,6 @@ export async function descargarMapaOdontograma2DPdf(
   });
 }
 
-export function buildSummaryShort2D(payload?: any): string {
-  const teeth = payload?.teeth;
-  if (!teeth || typeof teeth !== "object") return "Sin marcas registradas";
-  let cariesCount = 0;
-  let fillingCount = 0;
-  let crownOrProsthCount = 0;
-  let endoCount = 0;
-  let missingCount = 0;
-
-  for (const t of Object.values(teeth) as Array<Record<string, any>>) {
-    if (!t || typeof t !== "object") continue;
-    if ((Array.isArray(t.caries) && t.caries.length > 0) || (t.rootCaries && t.rootCaries !== "none")) {
-      cariesCount++;
-    }
-    if ((Array.isArray(t.fillingSurfaces) && t.fillingSurfaces.length > 0) || t.fissureSealing) {
-      fillingCount++;
-    }
-    if (
-      (t.restorationType && t.restorationType !== "none") ||
-      (t.prosthesis && t.prosthesis !== "none")
-    ) {
-      crownOrProsthCount++;
-    }
-    if (t.endo && t.endo !== "none") {
-      endoCount++;
-    }
-    if (t.toothSelection === "missing" || t.toothSelection === "implant") {
-      missingCount++;
-    }
-  }
-
-  const parts: string[] = [];
-  if (cariesCount) parts.push(`${cariesCount} caries`);
-  if (fillingCount) parts.push(`${fillingCount} obtur.`);
-  if (endoCount) parts.push(`${endoCount} endo`);
-  if (crownOrProsthCount) parts.push(`${crownOrProsthCount} prótesis/cor.`);
-  if (missingCount) parts.push(`${missingCount} aus./impl.`);
-  return parts.length > 0 ? parts.join(" · ") : "Sin marcas clínicas";
-}
-
-export type VisitDiffItem = {
-  toothNo: number;
-  toothLabel: string;
-  axisLabel: string;
-  from: string;
-  to: string;
-  kind: "caries" | "filling" | "treatment" | "perio" | "other";
-};
-
-export type VisitComparisonResult = {
-  diffs: VisitDiffItem[];
-  perioChangedCount: number;
-  perioAttachmentLossCount: number;
-  perioAttachmentGainCount: number;
-  perioDeepenedCount: number;
-  classificationFrom: string;
-  classificationTo: string;
-};
-
-const AXIS_LABELS_ES: Record<string, string> = {
-  presence: "Presencia / Pieza",
-  substrate: "Estructura dental",
-  restoration: "Corona / Incrustación",
-  prosthesis: "Prótesis",
-  crownAction: "Acción en corona",
-  ortho: "Ortodoncia",
-  pulpEndo: "Pulpa / Endodoncia",
-  apical: "Diagnóstico apical",
-  perio: "Periodoncia",
-  furcation: "Furcación",
-  plaque: "Placa bacteriana",
-};
-
-const MAT_ES: Record<string, string> = {
-  composite: "Resina",
-  amalgam: "Amalgama",
-  gic: "Ionómero",
-  temporary: "Provisional",
-  none: "Ninguno",
-};
-
-const PERIO_DX_ES: Record<string, string> = {
-  health: "Salud periodontal",
-  gingivitis: "Gingivitis",
-  periodontitis: "Periodontitis",
-};
-
-const FDI_COMPARE_ORDER = [
-  18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28,
-  48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38,
-];
-
-function translateSimpleValue(v: string): string {
-  if (!v) return "Ninguno";
-  const lower = v.trim().toLowerCase();
-  if (lower === "none") return "Ninguno";
-  if (lower === "natural") return "Natural";
-  return v;
-}
-
-function formatCariesTooth(t?: Record<string, any>): string {
-  if (!t) return "Sin caries";
-  const surfs = Array.isArray(t.caries) ? [...t.caries].sort() : [];
-  const root = t.rootCaries && t.rootCaries !== "none" ? `raíz (${t.rootCaries})` : "";
-  const parts: string[] = [];
-  if (surfs.length) parts.push(`Superficies: ${surfs.join(", ")}`);
-  if (root) parts.push(root);
-  return parts.length ? parts.join(" · ") : "Sin caries";
-}
-
-function formatFillingsTooth(t?: Record<string, any>): string {
-  if (!t) return "Sin obturación";
-  const surfs = Array.isArray(t.fillingSurfaces) ? [...t.fillingSurfaces].sort() : [];
-  const mats = (t.fillingSurfaceMaterials && typeof t.fillingSurfaceMaterials === "object")
-    ? (t.fillingSurfaceMaterials as Record<string, string>)
-    : {};
-  const parts: string[] = [];
-  if (surfs.length) {
-    const desc = surfs
-      .map((s) => {
-        const m = mats[s] || t.fillingMaterial || "";
-        const mLabel = MAT_ES[m] || m;
-        return mLabel && mLabel !== "Ninguno" ? `${s} (${mLabel})` : s;
-      })
-      .join(", ");
-    parts.push(desc);
-  }
-  if (t.fissureSealing) parts.push("Sellante de fosas");
-  return parts.length ? parts.join(" · ") : "Sin obturación";
-}
-
-export function compararConsultasOdontograma2D(
-  beforePayload: any,
-  afterPayload: any
-): VisitComparisonResult {
-  const safeBefore =
-    beforePayload && typeof beforePayload === "object"
-      ? beforePayload
-      : EMPTY_ODONTOGRAM_STATUS;
-  const safeAfter =
-    afterPayload && typeof afterPayload === "object"
-      ? afterPayload
-      : EMPTY_ODONTOGRAM_STATUS;
-
-  const engineCmp = compareExams(safeBefore, safeAfter);
-  const diffs: VisitDiffItem[] = [];
-
-  for (const ch of engineCmp.changes) {
-    const kind: VisitDiffItem["kind"] =
-      ch.axis === "perio" || ch.axis === "furcation" || ch.axis === "plaque"
-        ? "perio"
-        : "treatment";
-    diffs.push({
-      toothNo: ch.toothNo,
-      toothLabel: formatToothLabel(ch.toothNo),
-      axisLabel: AXIS_LABELS_ES[ch.axis] || ch.axis,
-      from: translateSimpleValue(ch.from),
-      to: translateSimpleValue(ch.to),
-      kind,
-    });
-  }
-
-  const beforeTeeth: Record<string, any> =
-    safeBefore.teeth && typeof safeBefore.teeth === "object" ? safeBefore.teeth : {};
-  const afterTeeth: Record<string, any> =
-    safeAfter.teeth && typeof safeAfter.teeth === "object" ? safeAfter.teeth : {};
-
-  for (const toothNo of FDI_COMPARE_ORDER) {
-    const b = beforeTeeth[String(toothNo)];
-    const a = afterTeeth[String(toothNo)];
-    const toothLabel = formatToothLabel(toothNo);
-
-    const bCaries = formatCariesTooth(b);
-    const aCaries = formatCariesTooth(a);
-    if (bCaries !== aCaries) {
-      diffs.push({
-        toothNo,
-        toothLabel,
-        axisLabel: "Caries",
-        from: bCaries,
-        to: aCaries,
-        kind: "caries",
-      });
-    }
-
-    const bFill = formatFillingsTooth(b);
-    const aFill = formatFillingsTooth(a);
-    if (bFill !== aFill) {
-      diffs.push({
-        toothNo,
-        toothLabel,
-        axisLabel: "Obturación / Sellante",
-        from: bFill,
-        to: aFill,
-        kind: "filling",
-      });
-    }
-
-    const bMob = b?.mobility && b.mobility !== "none" ? `Grado ${b.mobility}` : "Sin movilidad";
-    const aMob = a?.mobility && a.mobility !== "none" ? `Grado ${a.mobility}` : "Sin movilidad";
-    if (bMob !== aMob) {
-      diffs.push({
-        toothNo,
-        toothLabel,
-        axisLabel: "Movilidad",
-        from: bMob,
-        to: aMob,
-        kind: "perio",
-      });
-    }
-
-    const bCalc = b?.calculus ? "Con cálculo" : "Sin cálculo";
-    const aCalc = a?.calculus ? "Con cálculo" : "Sin cálculo";
-    if (bCalc !== aCalc) {
-      diffs.push({
-        toothNo,
-        toothLabel,
-        axisLabel: "Cálculo dental",
-        from: bCalc,
-        to: aCalc,
-        kind: "perio",
-      });
-    }
-
-    const bNote = (b?.note || "").trim();
-    const aNote = (a?.note || "").trim();
-    if (bNote !== aNote) {
-      diffs.push({
-        toothNo,
-        toothLabel,
-        axisLabel: "Nota de pieza",
-        from: bNote || "Sin nota",
-        to: aNote || "Sin nota",
-        kind: "other",
-      });
-    }
-  }
-
-  // Ordenar por orden FDI clínico
-  const orderIndex = new Map(FDI_COMPARE_ORDER.map((n, i) => [n, i]));
-  diffs.sort((x, y) => (orderIndex.get(x.toothNo) ?? 99) - (orderIndex.get(y.toothNo) ?? 99));
-
-  const formatClass = (c: { diagnosis: string; stage: string; grade: string }) => {
-    const dx = PERIO_DX_ES[c.diagnosis] || c.diagnosis;
-    if (c.stage === "na") return dx;
-    return `${dx} (Estadio ${c.stage}, Grado ${c.grade})`;
-  };
-
-  return {
-    diffs,
-    perioChangedCount: engineCmp.perio.changed.length,
-    perioAttachmentLossCount: engineCmp.perio.attachmentLoss.length,
-    perioAttachmentGainCount: engineCmp.perio.attachmentGain.length,
-    perioDeepenedCount: engineCmp.perio.deepened.length,
-    classificationFrom: formatClass(engineCmp.classification.from),
-    classificationTo: formatClass(engineCmp.classification.to),
-  };
-}
-
 export function descargarEstadoJsonOdontograma2D(patientName?: string) {
   const payload = getStatusChart();
   const safeName = (patientName || "")
@@ -1046,11 +819,265 @@ const LIGHT_THEME_CONFIG = {
   },
 };
 
-/** Vista local de prueba. Montar una sola instancia de este editor por página. */
+/** Distribución 3 columnas: Controles clínicos (Izquierda) · Odontograma 2D Central · Diagnósticos y Estados (Derecha) */
+function MapaOdontograma2DLayout({
+  bottomCenterSlot,
+}: {
+  bottomCenterSlot?: ReactNode;
+}) {
+  const {
+    t,
+    viewMode,
+    activeView,
+    setActiveView,
+    isPerioView,
+    perioChartAvailable,
+    perioOpen,
+    confirmOpen,
+    caseDxOpen,
+    setCaseDxOpen,
+    showOrthoCard,
+  } = useOdontogramUi();
+
+  useEffect(() => {
+    rewireControls();
+    const timer = setTimeout(() => {
+      const toothTile = document.querySelector('.tooth-tile[data-tooth="11"]') || document.querySelector('.tooth-tile');
+      if (toothTile && !document.querySelector('.tooth-tile.active')) {
+        (toothTile as HTMLElement).click();
+      }
+      document.querySelectorAll('aside.panel input, aside.panel select, aside.panel button').forEach(el => {
+        (el as HTMLInputElement).removeAttribute('disabled');
+      });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <>
+      <OdontogramTopbar />
+      <main className="layout">
+        {/* Columna Izquierda: Caries, Obturaciones y restauración, Detalles del diente */}
+        <aside className="panel panel-left" aria-label="Controles clínicos principales">
+          <div className="panel-body">
+            {/* 1. Caries (Rojo) */}
+            <section id="cariesSection" className="card">
+              <div className="card-title card-title-row">
+                <span>{t("caries.title")}</span>
+                <button
+                  type="button"
+                  id="btnToggleCariesCard"
+                  className="icon-btn"
+                  title={t("actions.collapse", { label: t("caries.title") })}
+                  aria-label={t("actions.collapse", { label: t("caries.title") })}
+                >
+                  <span className="toggle-icon" aria-hidden="true">−</span>
+                </button>
+              </div>
+              <CariesCard />
+            </section>
+
+            {/* 2. Obturaciones y restauración (Índigo) */}
+            <section id="fillingSection" className="card">
+              <div className="card-title card-title-row">
+                <span>{t("filling.title")}</span>
+                <button
+                  type="button"
+                  id="btnToggleFillingCard"
+                  className="icon-btn"
+                  title={t("actions.collapse", { label: t("filling.title") })}
+                  aria-label={t("actions.collapse", { label: t("filling.title") })}
+                >
+                  <span className="toggle-icon" aria-hidden="true">−</span>
+                </button>
+              </div>
+              <FillingsCard />
+            </section>
+
+            {/* 3. Detalles del diente (Azul) */}
+            <section className="card">
+              <div className="card-title card-title-row">
+                <span>{t("tooth.title")}</span>
+                <button
+                  type="button"
+                  id="btnResetTooth"
+                  className="btn btn-ghost btn-sm"
+                  title={t("tooth.resetTitle")}
+                  aria-label={t("tooth.resetTitle")}
+                  onClick={() => resetTooth()}
+                >
+                  {t("tooth.reset")}
+                </button>
+              </div>
+              <ToothDetailsCard />
+            </section>
+          </div>
+        </aside>
+
+        {/* Columna Central: Espacio visual exclusivo y prominente para el Odontograma 2D */}
+        <div className="chart-column">
+          {perioChartAvailable && (
+            <div className="perio-launch-bar">
+              {viewMode === "toggle" ? (
+                <div id="appViewToggle" className="chart-mode-toggle" role="tablist">
+                  <button
+                    id="appViewOdontogram"
+                    type="button"
+                    className={"chart-mode-btn" + (activeView === "odontogram" ? " is-active" : "")}
+                    role="tab"
+                    aria-selected={activeView === "odontogram"}
+                    onClick={() => setActiveView("odontogram")}
+                  >
+                    {t("view.odontogram")}
+                  </button>
+                  <button
+                    id="appViewDentalChart"
+                    type="button"
+                    className={"chart-mode-btn" + (activeView === "dentalChart" ? " is-active" : "")}
+                    role="tab"
+                    aria-selected={activeView === "dentalChart"}
+                    onClick={() => setActiveView("dentalChart")}
+                  >
+                    {t("view.dentalChart")}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  id="openPerioOverlayBtn"
+                  className="btn btn-ghost"
+                  onClick={() => openPerioOverlay()}
+                  title={t("perio.open")}
+                  aria-label={t("perio.open")}
+                >
+                  {t("perio.open")}
+                </button>
+              )}
+              <button
+                type="button"
+                id="openCaseDiagnosesBtn"
+                className="btn btn-ghost"
+                onClick={() => setCaseDxOpen(true)}
+                title={t("case.diagnoses.section")}
+                aria-label={t("case.diagnoses.section")}
+              >
+                {t("case.diagnoses.button")}
+              </button>
+            </div>
+          )}
+
+          {!isPerioView && (
+            <>
+              <OdontogramChartSurface />
+              <ToothInfoSurface />
+              {bottomCenterSlot}
+            </>
+          )}
+
+          {isPerioView && (
+            <div className="dental-chart-column" dir="ltr">
+              <PerioChart inline={true} />
+            </div>
+          )}
+        </div>
+
+        {/* Columna Derecha: Raíz y periodonto, Diagnósticos, Ortodoncia */}
+        <aside className="panel panel-right" aria-label="Controles diagnósticos y periodontales">
+          <div className="panel-body">
+            {/* 1. Raíz y periodonto (Púrpura) */}
+            <section id="rootPeriodontiumSection" className="card">
+              <div className="card-title card-title-row">
+                <span>{t("card.rootPeriodontium")}</span>
+                <button
+                  type="button"
+                  id="btnToggleRootPeriodontiumCard"
+                  className="icon-btn"
+                  title={t("actions.collapse", { label: t("card.rootPeriodontium") })}
+                  aria-label={t("actions.collapse", { label: t("card.rootPeriodontium") })}
+                >
+                  <span className="toggle-icon" aria-hidden="true">−</span>
+                </button>
+              </div>
+              <RootPeriodontiumCard />
+            </section>
+
+            {/* 3. Diagnósticos (Verde) */}
+            <section id="diagnosesSection" className="card">
+              <div className="card-title card-title-row">
+                <span>{t("card.diagnoses")}</span>
+                <button
+                  type="button"
+                  id="btnToggleDiagnosesCard"
+                  className="icon-btn"
+                  title={t("actions.collapse", { label: t("card.diagnoses") })}
+                  aria-label={t("actions.collapse", { label: t("card.diagnoses") })}
+                >
+                  <span className="toggle-icon" aria-hidden="true">−</span>
+                </button>
+              </div>
+              <DiagnosesCard />
+            </section>
+
+            {/* 4. Ortodoncia (Teal) */}
+            <div className={showOrthoCard ? "" : "hidden"}>
+              <OrthodonticsCard />
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      {viewMode === "popup" && <PerioChart open={perioOpen} onClose={closePerioOverlay} />}
+
+      {confirmOpen && (
+        <div
+          className="odon-confirm-backdrop"
+          onMouseDown={(r) => {
+            if (r.target === r.currentTarget) cancelDualStateConfirm();
+          }}
+        >
+          <div
+            id="dualStateConfirm"
+            className="odon-confirm-modal"
+            role="dialog"
+            aria-modal="true"
+          >
+            <p className="odon-confirm-message">{t("dualState.confirmPlannedStatusEdit")}</p>
+            <div className="odon-confirm-actions">
+              <button
+                type="button"
+                className="odon-confirm-btn odon-confirm-cancel"
+                onClick={cancelDualStateConfirm}
+              >
+                {t("dualState.cancel")}
+              </button>
+              <button
+                type="button"
+                className="odon-confirm-btn odon-confirm-accept"
+                onClick={acceptDualStateConfirm}
+              >
+                {t("dualState.accept")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CaseDiagnosesModal
+        open={caseDxOpen}
+        t={t}
+        onClose={() => setCaseDxOpen(false)}
+      />
+    </>
+  );
+}
+
+/** Vista del odontograma 2D en pantalla completa con controles repartidos a la izquierda y derecha. */
 export default function MapaOdontograma2D({
   darkMode = false,
   showCaptureButton = true,
   onRequestExport,
+  onExitOdontogram,
+  bottomCenterSlot,
   patients = [],
   selectedPatientId = "",
   onSelectPatient,
@@ -1211,11 +1238,11 @@ export default function MapaOdontograma2D({
     <section
       ref={containerRef}
       aria-label="Mapa odontológico 2D"
-      className="mapa-odontograma-2d-light w-full bg-white text-slate-900 rounded-3xl border border-slate-200 shadow-sm"
+      className="mapa-odontograma-2d-light w-full min-[1121px]:flex-1 min-[1121px]:min-h-0 flex flex-col bg-white text-slate-900 rounded-3xl border border-slate-200 shadow-sm min-[1121px]:overflow-hidden"
       style={{ minWidth: 0 }}
     >
       {showCaptureButton && (
-        <div className="p-3 border-b border-slate-200 flex justify-end bg-white rounded-t-3xl">
+        <div className="p-3 border-b border-slate-200 flex justify-end bg-white rounded-t-3xl shrink-0">
           <button
             type="button"
             disabled={capturing}
@@ -1229,177 +1256,207 @@ export default function MapaOdontograma2D({
       {error && (
         <p
           role="alert"
-          className="px-4 py-2 text-xs font-bold text-rose-600 bg-rose-50 border-b border-rose-200"
+          className="px-4 py-2 text-xs font-bold text-rose-600 bg-rose-50 border-b border-rose-200 shrink-0"
         >
           {error}
         </p>
       )}
-      <div className="w-full overflow-x-auto bg-white rounded-3xl">
-        <OdontogramShell
+      <div className="w-full min-[1121px]:flex-1 min-[1121px]:min-h-0 flex flex-col bg-white rounded-3xl min-[1121px]:overflow-hidden">
+        <OdontogramProvider
           language="es"
           numberingSystem="FDI"
           darkMode={darkMode}
           themeConfig={darkMode ? undefined : LIGHT_THEME_CONFIG}
-        />
+        >
+          <MapaOdontograma2DLayout bottomCenterSlot={bottomCenterSlot} />
+        </OdontogramProvider>
       </div>
       {portalTarget &&
-        onSelectPatient &&
+        (onSelectPatient || onExitOdontogram) &&
         createPortal(
           <>
-            <div ref={pickerRef} className="odon-patient-picker">
+            {onExitOdontogram && (
               <button
                 type="button"
-                className={`odon-patient-picker-trigger ${pickerOpen ? "is-open" : ""} ${
-                  selectedPatient ? "has-patient" : ""
-                }`}
-                disabled={isLoadingPatient || isQuickSaving}
-                onClick={() => setPickerOpen((prev) => !prev)}
-                aria-expanded={pickerOpen}
-                aria-label="Elegir paciente para trabajar"
+                className="odon-exit-btn"
+                onClick={onExitOdontogram}
+                title="Volver a la vista principal de la clínica"
               >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  {selectedPatient?.photo ? (
-                    <img
-                      src={selectedPatient.photo}
-                      alt=""
-                      className="size-6 rounded-full object-cover border border-blue-200 shrink-0"
-                    />
-                  ) : (
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="text-blue-600 shrink-0"
-                      aria-hidden="true"
-                    >
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                  )}
-                  <span className="truncate">
-                    {selectedPatient
-                      ? selectedPatient.name
-                      : `Buscar y elegir paciente (${patients.length})…`}
-                  </span>
-                </div>
                 <svg
                   width="15"
                   height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.4"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className={`text-slate-500 shrink-0 transition-transform ${
-                    pickerOpen ? "rotate-180" : ""
-                  }`}
                   aria-hidden="true"
                 >
-                  <polyline points="6 9 12 15 18 9" />
+                  <line x1="19" y1="12" x2="5" y2="12" />
+                  <polyline points="12 19 5 12 12 5" />
                 </svg>
+                <span>Volver</span>
               </button>
+            )}
 
-              {pickerOpen && (
-                <div className="odon-patient-dropdown" role="listbox">
-                  <div className="odon-patient-search-box">
-                    <div className="relative flex items-center">
+            {onSelectPatient && (
+              <div ref={pickerRef} className="odon-patient-picker">
+                <button
+                  type="button"
+                  className={`odon-patient-picker-trigger ${pickerOpen ? "is-open" : ""} ${
+                    selectedPatient ? "has-patient" : ""
+                  }`}
+                  disabled={isLoadingPatient || isQuickSaving}
+                  onClick={() => setPickerOpen((prev) => !prev)}
+                  aria-expanded={pickerOpen}
+                  aria-label="Elegir paciente para trabajar"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    {selectedPatient?.photo ? (
+                      <img
+                        src={selectedPatient.photo}
+                        alt=""
+                        className="size-6 rounded-full object-cover border border-blue-200 shrink-0"
+                      />
+                    ) : (
                       <svg
-                        width="15"
-                        height="15"
+                        width="16"
+                        height="16"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="2.2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="absolute left-2.5 text-slate-400 pointer-events-none"
+                        className="text-blue-600 shrink-0"
                         aria-hidden="true"
                       >
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
                       </svg>
-                      <input
-                        ref={searchInputRef}
-                        type="text"
-                        className="odon-patient-search-input"
-                        placeholder="Escribir nombre o DNI del paciente…"
-                        value={patientQuery}
-                        onChange={(e) => setPatientQuery(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="odon-patient-list">
-                    {selectedPatientId && (
-                      <button
-                        type="button"
-                        className="odon-patient-option text-xs font-bold text-slate-500 border-b border-slate-100"
-                        onClick={() => {
-                          setPickerOpen(false);
-                          setPatientQuery("");
-                          onSelectPatient("");
-                        }}
-                      >
-                        <span>↺ Limpiar odontograma (ficha en blanco)</span>
-                      </button>
                     )}
-                    {filteredPatients.map((p) => {
-                      const hasSaved = savedPatientIds?.has(p.id);
-                      const isSel = p.id === selectedPatientId;
-                      return (
+                    <span className="truncate">
+                      {selectedPatient
+                        ? selectedPatient.name
+                        : `Buscar y elegir paciente (${patients.length})…`}
+                    </span>
+                  </div>
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={`text-slate-500 shrink-0 transition-transform ${
+                      pickerOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                {pickerOpen && (
+                  <div className="odon-patient-dropdown" role="listbox">
+                    <div className="odon-patient-search-box">
+                      <div className="relative flex items-center">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="absolute left-2.5 text-slate-400 pointer-events-none"
+                          aria-hidden="true"
+                        >
+                          <circle cx="11" cy="11" r="8" />
+                          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          className="odon-patient-search-input"
+                          placeholder="Escribir nombre o DNI del paciente…"
+                          value={patientQuery}
+                          onChange={(e) => setPatientQuery(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="odon-patient-list">
+                      {selectedPatientId && (
                         <button
-                          key={p.id}
                           type="button"
-                          className={`odon-patient-option ${isSel ? "is-selected" : ""}`}
+                          className="odon-patient-option text-xs font-bold text-slate-500 border-b border-slate-100"
                           onClick={() => {
                             setPickerOpen(false);
                             setPatientQuery("");
-                            onSelectPatient(p.id);
+                            onSelectPatient("");
                           }}
                         >
-                          {p.photo ? (
-                            <img
-                              src={p.photo}
-                              alt=""
-                              className="size-8 rounded-lg object-cover border border-slate-200 shrink-0"
-                            />
-                          ) : (
-                            <span className="size-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">
-                              {p.name.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[13px] font-bold text-slate-900 truncate">
-                              {p.name}
-                            </div>
-                            {p.dni && (
-                              <div className="text-[10px] font-semibold text-slate-500">
-                                DNI: {p.dni}
-                              </div>
-                            )}
-                          </div>
-                          {hasSaved && (
-                            <span className="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">
-                              ✓ Guardado
-                            </span>
-                          )}
+                          <span>↺ Limpiar odontograma (ficha en blanco)</span>
                         </button>
-                      );
-                    })}
-                    {filteredPatients.length === 0 && (
-                      <div className="py-5 text-center text-xs font-semibold text-slate-400">
-                        No se encontraron pacientes con "{patientQuery}".
-                      </div>
-                    )}
+                      )}
+                      {filteredPatients.map((p) => {
+                        const hasSaved = savedPatientIds?.has(p.id);
+                        const isSel = p.id === selectedPatientId;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={`odon-patient-option ${isSel ? "is-selected" : ""}`}
+                            onClick={() => {
+                              setPickerOpen(false);
+                              setPatientQuery("");
+                              onSelectPatient(p.id);
+                            }}
+                          >
+                            {p.photo ? (
+                              <img
+                                src={p.photo}
+                                alt=""
+                                className="size-8 rounded-lg object-cover border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <span className="size-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">
+                                {p.name.slice(0, 2).toUpperCase()}
+                              </span>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[13px] font-bold text-slate-900 truncate">
+                                {p.name}
+                              </div>
+                              {p.dni && (
+                                <div className="text-[10px] font-semibold text-slate-500">
+                                  DNI: {p.dni}
+                                </div>
+                              )}
+                            </div>
+                            {hasSaved && (
+                              <span className="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">
+                                ✓ Guardado
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {filteredPatients.length === 0 && (
+                        <div className="py-5 text-center text-xs font-semibold text-slate-400">
+                          No se encontraron pacientes con "{patientQuery}".
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
+
             {onQuickSavePatient && (
               <button
                 type="button"
@@ -1428,6 +1485,7 @@ export default function MapaOdontograma2D({
                 </span>
               </button>
             )}
+
             {onDownloadPdf && (
               <button
                 type="button"
@@ -1457,6 +1515,7 @@ export default function MapaOdontograma2D({
                 </span>
               </button>
             )}
+
             {patientStatusMessage && (
               <span className={`odon-patient-status ${statusToneClass}`}>
                 {patientStatusMessage.text}

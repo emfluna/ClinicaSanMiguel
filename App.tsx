@@ -53,6 +53,7 @@ const App: React.FC = () => {
   }, [currentUser]);
 
   const [currentView, setCurrentView] = useState<ViewMode>(ViewMode.DASHBOARD);
+  const [lastNonOdontogramView, setLastNonOdontogramView] = useState<ViewMode>(ViewMode.DASHBOARD);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [inventoryNotes, setInventoryNotes] = useState<InventoryNote[]>([]);
@@ -62,7 +63,21 @@ const App: React.FC = () => {
   const [patientInitialTab, setPatientInitialTab] = useState<'summary' | 'caja'>('summary');
   const [selectedPatientImages, setSelectedPatientImages] = useState<any[]>([]);
 
+  const handleNavigateView = (v: ViewMode) => {
+    if (currentView !== ViewMode.ODONTOGRAM && v === ViewMode.ODONTOGRAM) {
+      setLastNonOdontogramView(currentView);
+    }
+    if (v === ViewMode.PATIENTS && !selectedPatientId && patients.length > 0) {
+      setSelectedPatientId(patients[0].id);
+    }
+    setCurrentView(v);
+    if (window.innerWidth < 1024) setIsSidebarVisible(false);
+  };
+
   const handleSelectPatient = (id: string, initialTab: 'summary' | 'caja' = 'summary') => {
+    if (currentView !== ViewMode.ODONTOGRAM) {
+      setLastNonOdontogramView(currentView);
+    }
     setSelectedPatientId(id);
     setPatientInitialTab(initialTab);
     setCurrentView(ViewMode.PATIENTS);
@@ -91,30 +106,6 @@ const App: React.FC = () => {
             label: g.descripcion || 'Imagen Clínica'
           }));
           setSelectedPatientImages(formatted);
-
-          // Auto-migrar en segundo plano imágenes antiguas (dataUrl) hacia Backblaze B2
-          const currentPat = patients.find(p => p.id === selectedPatientId);
-          const patName = currentPat ? (currentPat.name || `${currentPat.nombres || ''} ${currentPat.apellidos || ''}`.trim()) : '';
-
-          for (const item of data) {
-            if (item.url_foto && item.url_foto.startsWith('data:image')) {
-              try {
-                const res = await backblazeService.uploadClinicalImage({
-                  dataUrl: item.url_foto,
-                  patientId: selectedPatientId,
-                  patientName: patName,
-                  label: item.descripcion || 'Captura Clínica'
-                });
-                if (res && res.url && res.url.includes('backblazeb2.com')) {
-                  await supabase.from('galeria_clinica').update({ url_foto: res.url }).eq('id', item.id);
-                  setSelectedPatientImages(prev => prev.map(img => img.id === item.id ? { ...img, url: res.url } : img));
-                  console.log(`[B2 Auto-Migración] Foto ${item.id} migrada a Backblaze B2: ${res.url}`);
-                }
-              } catch (migErr) {
-                console.warn('[B2 Auto-Migración] No se pudo migrar imagen antigua:', migErr);
-              }
-            }
-          }
         }
       } catch (err) {
         console.error("Error loading selected patient full gallery images:", err);
@@ -901,116 +892,142 @@ const App: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-background-light dark:bg-background-dark overflow-hidden transition-colors duration-300 relative">
-      {/* Sidebar con Overlay para móviles */}
-      {isSidebarVisible && (
-        <div 
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden transition-opacity animate-in fade-in"
-          onClick={() => setIsSidebarVisible(false)}
-        ></div>
-      )}
-      
-      <div className={`
-        fixed inset-y-0 left-0 z-50 transition-all duration-300 ease-in-out lg:relative lg:translate-x-0 shrink-0
-        ${isSidebarVisible ? 'translate-x-0 w-64' : '-translate-x-full w-64 lg:w-0'}
-      `}>
-        <Sidebar 
-          currentView={currentView} 
-          onViewChange={(v) => {
-            if (v === ViewMode.PATIENTS && !selectedPatientId && patients.length > 0) {
-              setSelectedPatientId(patients[0].id);
-            }
-            setCurrentView(v);
-            if (window.innerWidth < 1024) setIsSidebarVisible(false);
-          }} 
-          onNewPatient={() => { setPatientToEdit(undefined); setIsNewPatientModalOpen(true); if(window.innerWidth < 1024) setIsSidebarVisible(false); }} 
-          shortcuts={todayPatients} 
-          onSelectPatient={(id, tab) => handleSelectPatient(id, tab)} 
-          onHide={() => setIsSidebarVisible(false)} 
-          onDownloadAllNewZips={handleDownloadAllNeededZips}
-          patientsNeedingBackupCount={patientsNeedingBackup.size}
-          isBulkDownloading={isBulkDownloading}
-        />
-      </div>
-
-      <div className="flex-1 flex flex-col overflow-hidden w-full">
-        <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} searchResults={patients.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()))} onSelectPatient={id => handleSelectPatient(id, 'summary')} onLogout={() => { setCurrentUser(null); localStorage.removeItem('sm_dental_session'); }} onOpenSettings={() => setCurrentView(ViewMode.CONFIGURATION)} user={currentUser} notifications={notifications} onMarkRead={(id) => setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))} onClearAll={() => setNotifications([])} isSidebarVisible={isSidebarVisible} onToggleSidebar={() => setIsSidebarVisible(!isSidebarVisible)} />
-        <main className="flex-1 overflow-y-auto bg-slate-50/50 dark:bg-slate-900/20 scrollbar-hide">
-          {currentView === ViewMode.DASHBOARD && <Dashboard patients={patients} appointments={appointments} inventoryNotes={inventoryNotes} onSelectPatient={id => handleSelectPatient(id, 'summary')} onViewChange={setCurrentView} lastSync={lastSync} isSyncing={isSyncing} />}
-          {currentView === ViewMode.PATIENTS && selectedPatient && <PatientClinicalRecord patient={selectedPatient} initialTab={patientInitialTab} onUpdatePatient={handleUpdatePatientData} onUpdateMedicalFlags={flags => handleUpdatePatientData(selectedPatient.id, { medicalFlags: { ...selectedPatient.medicalFlags, ...flags } })} onAddNote={async txt => {
-            await logActivity('note', 'NUEVA NOTA CLÍNICA', selectedPatient.name);
-            handleUpdatePatientData(selectedPatient.id, { clinicalNotes: [{ id: Math.random().toString(36).substr(2, 9), date: getTodayDateStr(), time: new Date().toLocaleTimeString(), text: txt, author: currentUser.name }, ...(selectedPatient.clinicalNotes || [])] });
-          }} onAddImage={handleAddGalleryImage} onDeleteImage={async iid => { 
-            const patient = patients.find(p => p.id === selectedPatientId);
-            if (patient) await logActivity('delete', 'IMAGEN ELIMINADA DE GALERÍA', patient.name);
-            // ALMACENAMIENTO PERMANENTE EN BACKBLAZE B2:
-            // Al eliminar una imagen desde la app, solo se retira la referencia de la vista de la clínica.
-            // El archivo físico guardado en Backblaze B2 (dental-san-miguel-fotos) NUNCA se elimina del bucket.
-            await supabase.from('galeria_clinica').delete().eq('id', iid);
-            setSelectedPatientImages(prev => prev.filter(img => img.id !== iid));
-            debouncedFetchAll(true); 
-          }} onAddAdvancePayment={async (amt, cur, desc, nts, typ, itms) => { 
-            const normalizedType = typ && typ.toLowerCase() === 'cargo' ? 'Cargo' : 'Abono';
-            const finalDesc = (itms && itms.length > 0) ? `ITEMS_JSON:${JSON.stringify(itms)}` : desc;
-            const { error } = await supabase.from('finanzas').insert([{ 
-              paciente_id: selectedPatient.id, 
-              monto: amt, 
-              moneda: cur, 
-              tipo_movimiento: normalizedType, 
-              descripcion: finalDesc, 
-              autor: currentUser.name,
-              fecha: getTodayDateStr(),
-              hora: getCurrentTimeStr()
-            }]); 
-            if (error) {
-              alert("Error al registrar en caja: " + error.message);
-            } else {
-              const isAbono = normalizedType === 'Abono';
-              await logActivity(isAbono ? 'income' : 'update', `${isAbono ? 'INGRESO' : 'CARGO'}: ${desc}`, selectedPatient.name, amt);
-              addNotification(isAbono ? 'finance' : 'patient', isAbono ? 'Ingreso de Caja' : 'Cargo Registrado', `Se registró un ${normalizedType} de ${cur === 'USD' ? '$' : 'S/'}${amt.toLocaleString()}.`, isAbono);
-              fetchAllData(true); 
-            }
-          }} onDeleteAdvancePayment={async pid => { 
-            const p = patients.find(p => p.id === selectedPatientId);
-            if (p) await logActivity('delete', 'MOVIMIENTO DE CAJA ANULADO', p.name);
-            await supabase.from('finanzas').delete().eq('id', pid); fetchAllData(true); 
-          }} currentUser={currentUser} onAddTreatment={()=>{}} onUpdateTreatment={()=>{}} onDeleteTreatment={()=>{}} onDeleteNote={()=>{}} onUpdateAdvancePayment={()=>{}} />}
-          {currentView === ViewMode.PATIENTS_LIST && <PatientList patients={patients} onSelectPatient={id => handleSelectPatient(id, 'summary')} onDeletePatient={handleDeletePatient} onEditPatient={p => { setPatientToEdit(p); setIsNewPatientModalOpen(true); }} onNewPatient={() => { setPatientToEdit(undefined); setIsNewPatientModalOpen(true); }} shortcutIds={shortcutIds} onToggleShortcut={id => setShortcutIds(prev => prev.includes(id) ? prev.filter(sid => sid !== id) : [id, ...prev].slice(0, 5))} patientsNeedingBackup={patientsNeedingBackup} handleDownloadAllNeededZips={handleDownloadAllNeededZips} isBulkDownloading={isBulkDownloading} onBackupSuccess={() => setLocalStorageChangeTrigger(prev => prev + 1)} onOpenBackupPrompt={() => setShowNewPatientsPrompt(true)} />}
-          {currentView === ViewMode.APPOINTMENTS && <Scheduling patients={patients} appointments={appointments} setAppointments={fetchAllData} onAddAppt={async (apptData: any) => { 
-            await logActivity('appointment', `CITA PROGRAMADA: ${apptData.procedure}`, apptData.patientName);
-            addNotification('appointment', 'Nueva Cita', `Se ha programado una nueva cita para ${apptData.patientName}.`); 
-          }} />}
-          {currentView === ViewMode.FINANCES && (isFinanceUnlocked ? <FinanceReport patients={patients} staffCount={1} /> : <FinanceProtection onUnlock={() => setIsFinanceUnlocked(true)} />)}
-          {currentView === ViewMode.CONFIGURATION && <Settings user={currentUser} onUpdateUser={async u => { setCurrentUser({...currentUser, ...u}); }} theme={theme} onThemeChange={setTheme} soundProfile={soundProfile} onSoundProfileChange={(p) => { setSoundProfile(p); playNotificationSound('patient', false, p); }} />}
-          {currentView === ViewMode.SERVICES && <Services services={services} onAddService={async s => { 
-            setServices([s, ...services]); 
-            await logActivity('update', `NUEVO SERVICIO: ${s.name}`, 'SISTEMA');
-            addNotification('inventory', 'Nuevo Servicio', `Se agregó ${s.name} al catálogo.`); 
-          }} onUpdateService={(id, updates) => {
-            setServices(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
-          }} onDeleteService={id => {
-            const serviceToDelete = services.find(s => s.id === id);
-            if (serviceToDelete) {
-              setServices(prev => prev.filter(s => s.id !== id));
-              logActivity('delete', `SERVICIO ELIMINADO: ${serviceToDelete.name}`, 'SISTEMA');
-              addNotification('inventory', 'Servicio Eliminado', `Se eliminó el servicio ${serviceToDelete.name} del catálogo.`);
-            }
-          }} inventoryNotes={inventoryNotes} onAddInventoryNote={async t => { 
-            await supabase.from('inventario').insert([{ texto: t, author: currentUser?.name }]); 
-            await logActivity('inventory', `REQUERIMIENTO INVENTARIO: ${t.substring(0, 20)}...`, 'SISTEMA');
-            addNotification('inventory', 'Inventario', 'Se registró un nuevo requerimiento de material.'); 
-            fetchAllData(); 
-          }} onDeleteInventoryNote={async id => { await supabase.from('inventario').delete().eq('id', id); fetchAllData(); }} onToggleInventoryComplete={async id => { const n = inventoryNotes.find(x => x.id === id); await supabase.from('inventario').update({ status: n?.status === 'pending' ? 'completed' : 'pending' }).eq('id', id); fetchAllData(); }} />}
-          {currentView === ViewMode.ODONTOGRAM && <OdontogramDigital patients={patients} onAssociateCapture={async (pid, du, n) => { 
-            await handleAddGalleryImage(pid, du, 'CAPTURA ODONTOGRAMA'); 
-            const p = patients.find(x => x.id === pid); 
-            if (p) { 
-              await logActivity('photo', 'CAPTURA DE ODONTOGRAMA DIGITAL', p.name);
-              handleUpdatePatientData(pid, { clinicalNotes: [{ id: Math.random().toString(36).substr(2, 9), date: getTodayDateStr(), time: new Date().toLocaleTimeString(), text: `[ODONTOGRAMA]: ${n}`, author: currentUser?.name || 'Sistema' }, ...(p.clinicalNotes || [])] }); 
-              addNotification('patient', 'Odontograma', `Captura asociada al paciente ${p.name}.`); 
-            } 
-          }} />}
+      {currentView === ViewMode.ODONTOGRAM ? (
+        <main className="h-screen w-screen overflow-y-auto bg-slate-50 dark:bg-slate-950">
+          <OdontogramDigital
+            patients={patients}
+            onExit={() => setCurrentView(lastNonOdontogramView || ViewMode.DASHBOARD)}
+            onAssociateCapture={async (pid, du, n) => { 
+              // Reemplazar capturas anteriores de odontograma para este paciente para ahorrar espacio en base de datos
+              await supabase
+                .from('galeria_clinica')
+                .delete()
+                .eq('paciente_id', pid)
+                .eq('descripcion', 'CAPTURA ODONTOGRAMA');
+              await handleAddGalleryImage(pid, du, 'CAPTURA ODONTOGRAMA'); 
+              const p = patients.find(x => x.id === pid); 
+              if (p) { 
+                await logActivity('photo', 'CAPTURA DE ODONTOGRAMA DIGITAL', p.name);
+                // Filtrar notas anteriores de odontograma para no acumular registros repetidos
+                const cleanedNotes = (p.clinicalNotes || []).filter(
+                  note => !note.text?.startsWith('[ODONTOGRAMA]:')
+                );
+                handleUpdatePatientData(pid, {
+                  clinicalNotes: [
+                    {
+                      id: Math.random().toString(36).substr(2, 9),
+                      date: getTodayDateStr(),
+                      time: new Date().toLocaleTimeString(),
+                      text: `[ODONTOGRAMA]: ${n}`,
+                      author: currentUser?.name || 'Sistema'
+                    },
+                    ...cleanedNotes
+                  ]
+                }); 
+                addNotification('patient', 'Odontograma', `Captura asociada al paciente ${p.name}.`); 
+              } 
+            }}
+          />
         </main>
-      </div>
+      ) : (
+        <>
+          {/* Sidebar con Overlay para móviles */}
+          {isSidebarVisible && (
+            <div 
+              className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden transition-opacity animate-in fade-in"
+              onClick={() => setIsSidebarVisible(false)}
+            ></div>
+          )}
+          
+          <div className={`
+            fixed inset-y-0 left-0 z-50 transition-all duration-300 ease-in-out lg:relative lg:translate-x-0 shrink-0
+            ${isSidebarVisible ? 'translate-x-0 w-64' : '-translate-x-full w-64 lg:w-0'}
+          `}>
+            <Sidebar 
+              currentView={currentView} 
+              onViewChange={handleNavigateView} 
+              onNewPatient={() => { setPatientToEdit(undefined); setIsNewPatientModalOpen(true); if(window.innerWidth < 1024) setIsSidebarVisible(false); }} 
+              shortcuts={todayPatients} 
+              onSelectPatient={(id, tab) => handleSelectPatient(id, tab)} 
+              onHide={() => setIsSidebarVisible(false)} 
+              onDownloadAllNewZips={handleDownloadAllNeededZips}
+              patientsNeedingBackupCount={patientsNeedingBackup.size}
+              isBulkDownloading={isBulkDownloading}
+            />
+          </div>
+
+          <div className="flex-1 flex flex-col overflow-hidden w-full">
+            <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} searchResults={patients.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()))} onSelectPatient={id => handleSelectPatient(id, 'summary')} onLogout={() => { setCurrentUser(null); localStorage.removeItem('sm_dental_session'); }} onOpenSettings={() => setCurrentView(ViewMode.CONFIGURATION)} user={currentUser} notifications={notifications} onMarkRead={(id) => setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))} onClearAll={() => setNotifications([])} isSidebarVisible={isSidebarVisible} onToggleSidebar={() => setIsSidebarVisible(!isSidebarVisible)} />
+            <main className="flex-1 overflow-y-auto bg-slate-50/50 dark:bg-slate-900/20 scrollbar-hide">
+              {currentView === ViewMode.DASHBOARD && <Dashboard patients={patients} appointments={appointments} inventoryNotes={inventoryNotes} onSelectPatient={id => handleSelectPatient(id, 'summary')} onViewChange={handleNavigateView} lastSync={lastSync} isSyncing={isSyncing} />}
+              {currentView === ViewMode.PATIENTS && selectedPatient && <PatientClinicalRecord patient={selectedPatient} initialTab={patientInitialTab} onUpdatePatient={handleUpdatePatientData} onUpdateMedicalFlags={flags => handleUpdatePatientData(selectedPatient.id, { medicalFlags: { ...selectedPatient.medicalFlags, ...flags } })} onAddNote={async txt => {
+                await logActivity('note', 'NUEVA NOTA CLÍNICA', selectedPatient.name);
+                handleUpdatePatientData(selectedPatient.id, { clinicalNotes: [{ id: Math.random().toString(36).substr(2, 9), date: getTodayDateStr(), time: new Date().toLocaleTimeString(), text: txt, author: currentUser.name }, ...(selectedPatient.clinicalNotes || [])] });
+              }} onAddImage={handleAddGalleryImage} onDeleteImage={async iid => { 
+                const patient = patients.find(p => p.id === selectedPatientId);
+                if (patient) await logActivity('delete', 'IMAGEN ELIMINADA DE GALERÍA', patient.name);
+                // ALMACENAMIENTO PERMANENTE EN BACKBLAZE B2:
+                // Al eliminar una imagen desde la app, solo se retira la referencia de la vista de la clínica.
+                // El archivo físico guardado en Backblaze B2 (dental-san-miguel-fotos) NUNCA se elimina del bucket.
+                await supabase.from('galeria_clinica').delete().eq('id', iid);
+                setSelectedPatientImages(prev => prev.filter(img => img.id !== iid));
+                debouncedFetchAll(true); 
+              }} onAddAdvancePayment={async (amt, cur, desc, nts, typ, itms) => { 
+                const normalizedType = typ && typ.toLowerCase() === 'cargo' ? 'Cargo' : 'Abono';
+                const finalDesc = (itms && itms.length > 0) ? `ITEMS_JSON:${JSON.stringify(itms)}` : desc;
+                const { error } = await supabase.from('finanzas').insert([{ 
+                  paciente_id: selectedPatient.id, 
+                  monto: amt, 
+                  moneda: cur, 
+                  tipo_movimiento: normalizedType, 
+                  descripcion: finalDesc, 
+                  autor: currentUser.name,
+                  fecha: getTodayDateStr(),
+                  hora: getCurrentTimeStr()
+                }]); 
+                if (error) {
+                  alert("Error al registrar en caja: " + error.message);
+                } else {
+                  const isAbono = normalizedType === 'Abono';
+                  await logActivity(isAbono ? 'income' : 'update', `${isAbono ? 'INGRESO' : 'CARGO'}: ${desc}`, selectedPatient.name, amt);
+                  addNotification(isAbono ? 'finance' : 'patient', isAbono ? 'Ingreso de Caja' : 'Cargo Registrado', `Se registró un ${normalizedType} de ${cur === 'USD' ? '$' : 'S/'}${amt.toLocaleString()}.`, isAbono);
+                  fetchAllData(true); 
+                }
+              }} onDeleteAdvancePayment={async pid => { 
+                const p = patients.find(p => p.id === selectedPatientId);
+                if (p) await logActivity('delete', 'MOVIMIENTO DE CAJA ANULADO', p.name);
+                await supabase.from('finanzas').delete().eq('id', pid); fetchAllData(true); 
+              }} currentUser={currentUser} onAddTreatment={()=>{}} onUpdateTreatment={()=>{}} onDeleteTreatment={()=>{}} onDeleteNote={()=>{}} onUpdateAdvancePayment={()=>{}} />}
+              {currentView === ViewMode.PATIENTS_LIST && <PatientList patients={patients} onSelectPatient={id => handleSelectPatient(id, 'summary')} onDeletePatient={handleDeletePatient} onEditPatient={p => { setPatientToEdit(p); setIsNewPatientModalOpen(true); }} onNewPatient={() => { setPatientToEdit(undefined); setIsNewPatientModalOpen(true); }} shortcutIds={shortcutIds} onToggleShortcut={id => setShortcutIds(prev => prev.includes(id) ? prev.filter(sid => sid !== id) : [id, ...prev].slice(0, 5))} patientsNeedingBackup={patientsNeedingBackup} handleDownloadAllNeededZips={handleDownloadAllNeededZips} isBulkDownloading={isBulkDownloading} onBackupSuccess={() => setLocalStorageChangeTrigger(prev => prev + 1)} onOpenBackupPrompt={() => setShowNewPatientsPrompt(true)} />}
+              {currentView === ViewMode.APPOINTMENTS && <Scheduling patients={patients} appointments={appointments} setAppointments={fetchAllData} onAddAppt={async (apptData: any) => { 
+                await logActivity('appointment', `CITA PROGRAMADA: ${apptData.procedure}`, apptData.patientName);
+                addNotification('appointment', 'Nueva Cita', `Se ha programado una nueva cita para ${apptData.patientName}.`); 
+              }} />}
+              {currentView === ViewMode.FINANCES && (isFinanceUnlocked ? <FinanceReport patients={patients} staffCount={1} /> : <FinanceProtection onUnlock={() => setIsFinanceUnlocked(true)} />)}
+              {currentView === ViewMode.CONFIGURATION && <Settings user={currentUser} onUpdateUser={async u => { setCurrentUser({...currentUser, ...u}); }} theme={theme} onThemeChange={setTheme} soundProfile={soundProfile} onSoundProfileChange={(p) => { setSoundProfile(p); playNotificationSound('patient', false, p); }} />}
+              {currentView === ViewMode.SERVICES && <Services services={services} onAddService={async s => { 
+                setServices([s, ...services]); 
+                await logActivity('update', `NUEVO SERVICIO: ${s.name}`, 'SISTEMA');
+                addNotification('inventory', 'Nuevo Servicio', `Se agregó ${s.name} al catálogo.`); 
+              }} onUpdateService={(id, updates) => {
+                setServices(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
+              }} onDeleteService={id => {
+                const serviceToDelete = services.find(s => s.id === id);
+                if (serviceToDelete) {
+                  setServices(prev => prev.filter(s => s.id !== id));
+                  logActivity('delete', `SERVICIO ELIMINADO: ${serviceToDelete.name}`, 'SISTEMA');
+                  addNotification('inventory', 'Servicio Eliminado', `Se eliminó el servicio ${serviceToDelete.name} del catálogo.`);
+                }
+              }} inventoryNotes={inventoryNotes} onAddInventoryNote={async t => { 
+                await supabase.from('inventario').insert([{ texto: t, author: currentUser?.name }]); 
+                await logActivity('inventory', `REQUERIMIENTO INVENTARIO: ${t.substring(0, 20)}...`, 'SISTEMA');
+                addNotification('inventory', 'Inventario', 'Se registró un nuevo requerimiento de material.'); 
+                fetchAllData(); 
+              }} onDeleteInventoryNote={async id => { await supabase.from('inventario').delete().eq('id', id); fetchAllData(); }} onToggleInventoryComplete={async id => { const n = inventoryNotes.find(x => x.id === id); await supabase.from('inventario').update({ status: n?.status === 'pending' ? 'completed' : 'pending' }).eq('id', id); fetchAllData(); }} />}
+            </main>
+          </div>
+        </>
+      )}
       {isNewPatientModalOpen && <NewPatientModal patient={patientToEdit} onClose={() => setIsNewPatientModalOpen(false)} onSubmit={handleNewPatientSubmit} />}
       {isInstallModalOpen && (
         <div id="pwa-install-modal" className="fixed inset-0 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-[9999] animate-fade-in">

@@ -37,6 +37,7 @@ interface ClinicalComment {
 interface OdontogramDigitalProps {
   patients: Patient[];
   onAssociateCapture?: (patientId: string, dataUrl: string, notes: string) => void | Promise<void>;
+  onExit?: () => void;
 }
 
 const normalizeDob2D = (raw?: string | null): string | null => {
@@ -95,9 +96,10 @@ const parseObservaciones = (raw: unknown): Record<string, any> => {
 type PendingUnsavedAction =
   | { type: 'select-patient'; patientId: string; description: string }
   | { type: 'switch-mode'; mode: '2d' | 'classic'; description: string }
+  | { type: 'exit'; description: string }
   | { type: 'navigate'; targetButton: HTMLElement; description: string };
 
-const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssociateCapture }) => {
+const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssociateCapture, onExit }) => {
   const [odontogramMode, setOdontogramMode] = useState<'2d' | 'classic'>('2d');
   const [isCapturing2D, setIsCapturing2D] = useState(false);
   const [captureError2D, setCaptureError2D] = useState('');
@@ -119,7 +121,6 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
   const [searchPatient, setSearchPatient] = useState('');
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [associateFormat2D, setAssociateFormat2D] = useState<'photo' | 'pdf'>('photo');
-  const [alsoArchivePhotoWithPdf, setAlsoArchivePhotoWithPdf] = useState(true);
   const [isExportingPdf2D, setIsExportingPdf2D] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -445,6 +446,12 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
       if (error) throw error;
 
       const obs = parseObservaciones(data?.observaciones);
+      if (obs?.odontograma2DHistory) {
+        // Purgar historial antiguo en la base de datos para ahorrar espacio
+        const { odontograma2DHistory: _legacy, ...cleanedObs } = obs;
+        void supabase.from('pacientes').update({ observaciones: cleanedObs }).eq('id', patientId);
+      }
+
       const savedEntry = obs?.odontograma2D;
       if (savedEntry?.payload) {
         cargarEstadoJsonOdontograma2D(savedEntry.payload, patientMeta);
@@ -488,6 +495,19 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
       return;
     }
     void executeSelectPatient2D(patientId);
+  };
+
+  const handleExitRequest = () => {
+    if (odontogramMode === '2d' && hasUnsavedChanges2D) {
+      setModalSaveError('');
+      setFallbackSavePatientId(selectedPatientId2D || '');
+      setPendingAction({
+        type: 'exit',
+        description: 'salir del odontograma hacia la clínica',
+      });
+      return;
+    }
+    if (onExit) onExit();
   };
 
   const handleModeChangeRequest = (nextMode: '2d' | 'classic') => {
@@ -573,6 +593,8 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
       await executeSelectPatient2D(action.patientId);
     } else if (action.type === 'switch-mode') {
       setOdontogramMode(action.mode);
+    } else if (action.type === 'exit') {
+      if (onExit) onExit();
     } else if (action.type === 'navigate') {
       bypassNavGuardRef.current = true;
       setHasUnsavedChanges2D(false);
@@ -689,13 +711,6 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
         normalizeDob2D(patient.fecha_nacimiento) || undefined,
         patient.dni
       );
-      if (alsoArchivePhotoWithPdf && onAssociateCapture && capturedImage) {
-        await onAssociateCapture(
-          patient.id,
-          capturedImage,
-          baseNotes ? `[PDF Odontograma 2D] ${baseNotes}` : '[PDF Odontograma 2D]'
-        );
-      }
       setShowPatientModal(false);
       return;
     }
@@ -777,42 +792,59 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
   }, [hasUnsavedChanges2D, isQuickSaving2D, isLoadingPatient2D, patient2DStatus]);
 
   return (
-    <div ref={rootRef} className="p-3 sm:p-4 lg:p-6 w-full max-w-[1920px] mx-auto space-y-5 animate-in fade-in duration-500 pb-20 dark:bg-slate-950 min-h-full transition-all">
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-2">
-        <div className="flex items-center gap-4">
-          <div className="size-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shadow-inner">
-            <span className="material-symbols-outlined text-3xl">dentistry</span>
+    <div
+      ref={rootRef}
+      className={`p-1.5 sm:p-2 w-full flex flex-col gap-2 animate-in fade-in duration-500 dark:bg-slate-950 transition-all ${
+        odontogramMode === '2d'
+          ? 'min-h-full min-[1121px]:h-full min-[1121px]:max-h-screen min-[1121px]:overflow-hidden pb-2'
+          : 'min-h-full pb-6'
+      }`}
+    >
+      <div className="flex flex-wrap justify-between items-center gap-2 px-1 shrink-0">
+        <div className="flex items-center gap-2.5">
+          {onExit && (
+            <button
+              type="button"
+              onClick={handleExitRequest}
+              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-sm transition-all cursor-pointer shrink-0"
+              title="Volver a la vista de la clínica"
+            >
+              <span className="material-symbols-outlined text-base">arrow_back</span>
+              <span>Volver</span>
+            </button>
+          )}
+          <div className="size-9 bg-primary/10 rounded-xl flex items-center justify-center text-primary shadow-inner">
+            <span className="material-symbols-outlined text-xl">dentistry</span>
           </div>
-          <div className="leading-tight">
-            <h2 className="text-xl lg:text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase">ODONTOGRAMA DIGITAL</h2>
-            <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">MAPA CLÍNICO INTERACTIVO</p>
+          <div className="leading-none">
+            <h2 className="text-base lg:text-xl font-black tracking-tighter text-slate-900 dark:text-white uppercase">ODONTOGRAMA DIGITAL</h2>
           </div>
         </div>
         
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <div className="flex items-center p-1 bg-slate-200/70 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex items-center p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
             <button
               type="button"
               onClick={() => handleModeChangeRequest('2d')}
-              className={`h-10 px-4 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-2 ${
+              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 ${
                 odontogramMode === '2d'
-                  ? 'bg-white text-slate-900 shadow-md'
+                  ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-lg">grid_view</span>
+              <span className="material-symbols-outlined text-sm">grid_view</span>
               Mapa 2D
             </button>
             <button
               type="button"
               onClick={() => handleModeChangeRequest('classic')}
-              className={`h-10 px-4 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-2 ${
+              className={`h-8 px-3 rounded-lg font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 ${
                 odontogramMode === 'classic'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-md'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-lg">apps</span>
+              <span className="material-symbols-outlined text-sm">apps</span>
               Clásico
             </button>
           </div>
@@ -820,27 +852,28 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
           <button 
             onClick={odontogramMode === '2d' ? handleCapture2D : handleCapture}
             disabled={odontogramMode === '2d' && isCapturing2D}
-            className="h-12 px-8 bg-emerald-600 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-xl shadow-emerald-600/20 flex items-center gap-3 hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition-all border-b-4 border-emerald-800"
+            className="h-9 px-4 bg-emerald-600 text-white rounded-xl font-black text-[11px] uppercase tracking-widest shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition-all"
           >
-            <span className="material-symbols-outlined text-xl">photo_camera</span>
-            {odontogramMode === '2d' && isCapturing2D ? 'PREPARANDO PNG…' : 'CAPTURAR MAPA'}
+            <span className="material-symbols-outlined text-base">photo_camera</span>
+            <span>{odontogramMode === '2d' && isCapturing2D ? 'PREPARANDO PNG…' : 'CAPTURAR MAPA'}</span>
           </button>
         </div>
       </div>
 
       {odontogramMode === '2d' && captureError2D && (
-        <div role="alert" className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+        <div role="alert" className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold shrink-0">
           {captureError2D}
         </div>
       )}
 
       {odontogramMode === '2d' ? (
-        <div className="w-full space-y-6">
-          <div className="w-full bg-white rounded-[28px] p-2 sm:p-4 border border-slate-200 shadow-2xl">
+        <div className="w-full min-[1121px]:flex-1 min-[1121px]:min-h-0 flex flex-col">
+          <div className="w-full min-[1121px]:flex-1 min-[1121px]:min-h-0 flex flex-col bg-white rounded-[24px] p-1 border border-slate-200 shadow-2xl min-[1121px]:overflow-hidden">
             <MapaOdontograma2D
               darkMode={false}
               showCaptureButton={false}
               onRequestExport={handleCapture2D}
+              onExitOdontogram={onExit ? handleExitRequest : undefined}
               patients={patients}
               selectedPatientId={selectedPatientId2D}
               onSelectPatient={handleSelectPatient2D}
@@ -853,8 +886,6 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
               savedPatientIds={saved2DPatientIds}
             />
           </div>
-
-          {registroClinicoCard}
         </div>
       ) : (
         <div className="grid grid-cols-12 gap-8 items-start">
@@ -1037,17 +1068,6 @@ const OdontogramDigital: React.FC<OdontogramDigitalProps> = ({ patients, onAssoc
                             PDF Clínico
                           </button>
                         </div>
-                        {associateFormat2D === 'pdf' && (
-                          <label className="flex items-center gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={alsoArchivePhotoWithPdf}
-                              onChange={(e) => setAlsoArchivePhotoWithPdf(e.target.checked)}
-                              className="rounded border-slate-300 text-primary focus:ring-primary"
-                            />
-                            También guardar copia visual PNG en Backblaze / Galería
-                          </label>
-                        )}
                       </div>
                     )}
                     <div className="relative mb-3">

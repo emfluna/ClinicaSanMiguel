@@ -59,6 +59,10 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   background: #ffffff;
   color: #1e2a3a;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .dark .mapa-odontograma-2d-light .topbar {
@@ -347,29 +351,136 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   background: #ffffff;
 }
 
-/* Full-size layout optimization for the 2D Odontogram */
+/* Full-size symmetric single-screen 3-column layout for the 2D Odontogram */
 .mapa-odontograma-2d-light .layout {
   width: 100%;
-  grid-template-columns: minmax(0, 1fr) 350px;
+  max-width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(310px, 370px) minmax(0, 1fr) minmax(310px, 370px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 10px 10px;
+  align-items: stretch;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-@media (max-width: 1100px) {
+.mapa-odontograma-2d-light aside.panel.panel-left {
+  grid-column: 1;
+}
+
+.mapa-odontograma-2d-light .chart-column {
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.mapa-odontograma-2d-light aside.panel.panel-right {
+  grid-column: 3;
+}
+
+.mapa-odontograma-2d-light .chart-column .perio-launch-bar {
+  flex-shrink: 0;
+}
+
+.mapa-odontograma-2d-light .chart-column .chart {
+  flex-shrink: 0;
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+}
+
+.mapa-odontograma-2d-light .chart-column .dental-chart-column {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+@media (min-width: 1121px) {
+  .mapa-odontograma-2d-light .odontogram-root,
+  .dark .mapa-odontograma-2d-light .odontogram-root {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 1439px) {
+  .mapa-odontograma-2d-light .layout {
+    grid-template-columns: minmax(280px, 325px) minmax(0, 1fr) minmax(280px, 325px);
+    gap: 8px;
+    padding: 6px 8px 10px;
+  }
+  .mapa-odontograma-2d-light .tooth-grid {
+    grid-template-columns: repeat(16, minmax(22px, 1fr));
+    gap: 2px;
+    padding: 6px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .mapa-odontograma-2d-light .layout {
+    flex: none;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    align-items: start;
+    overflow: visible;
+    gap: 10px;
+  }
+  .mapa-odontograma-2d-light .chart-column {
+    grid-column: 1 / -1;
+    order: 1;
+    height: auto;
+    overflow: visible;
+  }
+  .mapa-odontograma-2d-light section.tooth-info.card,
+  .dark .mapa-odontograma-2d-light section.tooth-info.card {
+    max-height: 220px;
+  }
+  .mapa-odontograma-2d-light aside.panel.panel-left {
+    grid-column: 1;
+    order: 2;
+    height: auto;
+    max-height: 60vh;
+  }
+  .mapa-odontograma-2d-light aside.panel.panel-right {
+    grid-column: 2;
+    order: 3;
+    height: auto;
+    max-height: 60vh;
+  }
+}
+
+@media (max-width: 680px) {
   .mapa-odontograma-2d-light .layout {
     grid-template-columns: 1fr;
+  }
+  .mapa-odontograma-2d-light aside.panel.panel-left,
+  .mapa-odontograma-2d-light .chart-column,
+  .mapa-odontograma-2d-light aside.panel.panel-right {
+    grid-column: 1;
   }
 }
 
 /* ==========================================================================
-   IMAGEN 1, 2 & 5: Topbar limpio — Paciente + Guardar JSON/Foto + Descargar/Cargar
+   Topbar compacto — Paciente + Guardar JSON/Foto + PDF
    ========================================================================== */
 .mapa-odontograma-2d-light header.topbar,
 .dark .mapa-odontograma-2d-light header.topbar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: 8px;
+  padding: 6px 12px;
   background: #ffffff;
   border-bottom: 1px solid #d7e0ec;
   position: relative;
@@ -392,21 +503,55 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   min-width: 0;
 }
 
+/* Botón Volver / Salir del Odontograma */
+.mapa-odontograma-2d-light header.topbar .odon-exit-btn,
+.dark .mapa-odontograma-2d-light header.topbar .odon-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  flex-shrink: 0;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-exit-btn:hover,
+.dark .mapa-odontograma-2d-light header.topbar .odon-exit-btn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.mapa-odontograma-2d-light header.topbar .odon-exit-btn:active,
+.dark .mapa-odontograma-2d-light header.topbar .odon-exit-btn:active {
+  transform: scale(0.97);
+}
+
 /* Buscador rápido de pacientes (CSS selector 1) */
 .mapa-odontograma-2d-light header.topbar .odon-patient-picker,
 .dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker {
   position: relative;
-  flex: 1 1 280px;
-  max-width: 440px;
-  min-width: 240px;
+  flex: 1 1 240px;
+  max-width: 390px;
+  min-width: 210px;
 }
 
 .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger,
 .dark .mapa-odontograma-2d-light header.topbar .odon-patient-picker-trigger {
   width: 100%;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 12px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
   border: 1.5px solid #cbd5e1;
   background: #f8fafc;
   color: #0f172a;
@@ -414,7 +559,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -526,20 +671,20 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 12px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
   background: #059669;
   border: 1.5px solid #047857;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.16s ease;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.22);
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.2);
 }
 
 .mapa-odontograma-2d-light header.topbar .odon-quick-save-btn:hover:not(:disabled),
@@ -565,20 +710,20 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 12px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
   background: #e11d48;
   border: 1.5px solid #be123c;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.16s ease;
-  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.22);
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.2);
 }
 
 .mapa-odontograma-2d-light header.topbar .odon-pdf-btn:hover:not(:disabled),
@@ -603,8 +748,8 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
 .dark .mapa-odontograma-2d-light header.topbar .odon-patient-status {
   font-size: 11px;
   font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 9px;
+  padding: 4px 8px;
+  border-radius: 8px;
   line-height: 1.2;
 }
 
@@ -711,24 +856,59 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
 /* ==========================================================================
    IMAGEN 3: Resaltar claramente qué botón está presionado en #chartModeToggle
    ========================================================================== */
+/* ==========================================================================
+   COLUMNA CENTRAL COMPACTA PARA UNA SOLA PANTALLA
+   ========================================================================== */
+.mapa-odontograma-2d-light .perio-launch-bar,
+.dark .mapa-odontograma-2d-light .perio-launch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+.mapa-odontograma-2d-light .perio-launch-bar .btn,
+.dark .mapa-odontograma-2d-light .perio-launch-bar .btn {
+  padding: 5px 12px;
+  font-size: 11.5px;
+  border-radius: 9px;
+}
+
+.mapa-odontograma-2d-light .chart-header,
+.dark .mapa-odontograma-2d-light .chart-header {
+  padding: 7px 12px;
+  gap: 8px;
+}
+
+.mapa-odontograma-2d-light .chart-title,
+.dark .mapa-odontograma-2d-light .chart-title {
+  font-size: 13px;
+}
+
+.mapa-odontograma-2d-light .chart-hint,
+.dark .mapa-odontograma-2d-light .chart-hint {
+  display: none;
+}
+
 .mapa-odontograma-2d-light #chartModeToggle,
 .dark .mapa-odontograma-2d-light #chartModeToggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px;
+  gap: 4px;
+  padding: 3px;
   background: #e2e8f0;
-  border: 2px solid #cbd5e1;
-  border-radius: 14px;
-  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.1);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn,
 .dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn {
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 8px 18px;
-  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -757,8 +937,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   background: #2563eb;
   color: #ffffff;
   border-color: #1d4ed8;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
-  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2);
 }
 
 .mapa-odontograma-2d-light #chartModeToggle #chartModePlan.is-active,
@@ -768,8 +947,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   background: #7c3aed;
   color: #ffffff;
   border-color: #6d28d9;
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
-  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2);
 }
 
 .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn.is-active::before,
@@ -777,34 +955,122 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
 .dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn.is-active::before,
 .dark .mapa-odontograma-2d-light #chartModeToggle .chart-mode-btn[aria-selected="true"]::before {
   content: "●";
-  margin-right: 7px;
-  font-size: 10px;
+  margin-right: 6px;
+  font-size: 9px;
   vertical-align: middle;
   color: #fde047;
 }
 
 .mapa-odontograma-2d-light #chartModeToggle #chartModePlanBadge,
 .dark .mapa-odontograma-2d-light #chartModeToggle #chartModePlanBadge {
-  border-radius: 8px;
+  border-radius: 7px;
   background: #ede9fe;
   color: #5b21b6;
   border-color: #c4b5fd;
   font-weight: 800;
 }
 
-/* Resaltar también los botones toggle de acción en el gráfico y panel */
-.mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="true"],
-.dark .mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="true"] {
-  background: #dbeafe;
-  border: 2px solid #2563eb;
-  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.26);
+/* Retirar botones de acciones de vista del gráfico (#btnOcclView, #btnWisdomVisible, #btnBoneVisible, #btnPulpVisible, #btnSelectNoneChart) */
+.mapa-odontograma-2d-light .chart-header .chart-actions,
+.dark .mapa-odontograma-2d-light .chart-header .chart-actions,
+.mapa-odontograma-2d-light #btnOcclView,
+.mapa-odontograma-2d-light #btnWisdomVisible,
+.mapa-odontograma-2d-light #btnBoneVisible,
+.mapa-odontograma-2d-light #btnPulpVisible,
+.mapa-odontograma-2d-light #btnSelectNoneChart {
+  display: none !important;
 }
 
-.mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="false"],
-.dark .mapa-odontograma-2d-light .chart-actions .btn-toggle[aria-pressed="false"] {
-  background: #f1f5f9;
-  border: 1.5px solid #cbd5e1;
-  opacity: 0.6;
+/* Esquema 2D compacto para que ambos arcos + resumen quepan en una pantalla */
+.mapa-odontograma-2d-light .tooth-grid {
+  padding: 6px 8px;
+  gap: 3px;
+}
+
+.mapa-odontograma-2d-light .tooth-label-cell {
+  font-size: 10.5px;
+  padding: 1px 0 2px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile {
+  min-height: 70px;
+  border-radius: 10px;
+  padding: 1px;
+}
+
+.mapa-odontograma-2d-light .tooth-svg {
+  height: 82px;
+}
+
+.mapa-odontograma-2d-light .tooth-svg svg {
+  width: 58px;
+  height: 82px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile.tpl-14 .tooth-svg svg {
+  width: 54px;
+  height: 78px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile.tpl-11 .tooth-svg svg,
+.mapa-odontograma-2d-light .tooth-tile.tpl-13 .tooth-svg svg {
+  width: 48px;
+  height: 72px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile.occl-view {
+  min-height: 54px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile.occl-view .tooth-svg {
+  height: 54px;
+}
+
+.mapa-odontograma-2d-light .tooth-tile.occl-view .tooth-svg svg {
+  width: 48px;
+  height: 48px;
+}
+
+/* Resumen clínico del diente compacto y desplazable internamente */
+.mapa-odontograma-2d-light section.tooth-info.card,
+.dark .mapa-odontograma-2d-light section.tooth-info.card {
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  flex: 1 1 auto;
+  min-height: 90px;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mapa-odontograma-2d-light .tooth-info-overview {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.mapa-odontograma-2d-light .tooth-info-table {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.mapa-odontograma-2d-light .tooth-info-table th,
+.mapa-odontograma-2d-light .tooth-info-table td {
+  padding: 2px 5px;
+}
+
+.mapa-odontograma-2d-light .tooth-info-line,
+.mapa-odontograma-2d-light .tooth-info-notes,
+.mapa-odontograma-2d-light .planned-changes-item {
+  font-size: 11.5px;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+
+.mapa-odontograma-2d-light .planned-changes {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
 }
 
 .mapa-odontograma-2d-light .btn:active,
@@ -813,12 +1079,25 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
 }
 
 /* ==========================================================================
-   IMAGEN 4: Colores diferentes para cada opción principal de aside.panel
+   PANELES LATERALES COMPACTOS (2 columnas internas dentro de cada tarjeta)
    ========================================================================== */
 .mapa-odontograma-2d-light aside.panel,
 .dark .mapa-odontograma-2d-light aside.panel {
   background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 8px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .mapa-odontograma-2d-light aside.panel .panel-header,
@@ -826,91 +1105,398 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   display: none !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body .card,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body .card {
-  border-width: 1.5px;
-  border-left-width: 6px;
-  border-radius: 14px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-}
-
-.mapa-odontograma-2d-light aside.panel .panel-body .card .card-title,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body .card .card-title {
-  padding: 6px 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-/* ==========================================================================
-   CSS selector 4: Reordenar aside.panel > .panel-body según uso clínico diario
-   1. Caries -> 2. Obturaciones -> 3. Estados -> 4. Raíz y periodonto ->
-   5. Detalles del diente -> 6. Diagnósticos -> 7. Ortodoncia
-   ========================================================================== */
 .mapa-odontograma-2d-light aside.panel .panel-body,
 .dark .mapa-odontograma-2d-light aside.panel .panel-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > #cariesSection,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > #cariesSection {
-  order: 1;
+.mapa-odontograma-2d-light aside.panel .panel-body .card,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card {
+  flex-shrink: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  border-width: 1.5px;
+  border-left-width: 5px;
+  border-radius: 12px;
+  padding: 8px 10px !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > #fillingSection,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > #fillingSection {
-  order: 2;
+.mapa-odontograma-2d-light aside.panel .panel-body .card .card-title,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card .card-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 4px 8px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #statusCard),
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #statusCard) {
-  order: 3;
+.mapa-odontograma-2d-light aside.panel .panel-body .card .card-title > span,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card .card-title > span {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  line-height: 1.2 !important;
+  flex: 1 1 auto !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > #rootPeriodontiumSection,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > #rootPeriodontiumSection {
-  order: 4;
+.mapa-odontograma-2d-light aside.panel .panel-body .card .card-title .icon-btn,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body .card .card-title .icon-btn {
+  flex-shrink: 0 !important;
+  width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 6px !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+  border: none !important;
+  cursor: pointer !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) {
-  order: 5;
+/* ==========================================================================
+   ALINEACIÓN COMPACTA DE FILAS, ETIQUETAS Y SELECTORES
+   ========================================================================== */
+
+.mapa-odontograma-2d-light aside.panel .card .row,
+.dark .mapa-odontograma-2d-light aside.panel .card .row,
+.mapa-odontograma-2d-light aside.panel #cariesDepthRow,
+.mapa-odontograma-2d-light aside.panel #rootCariesRow,
+.mapa-odontograma-2d-light aside.panel #substrateRow,
+.mapa-odontograma-2d-light aside.panel #apicalDxRow,
+.mapa-odontograma-2d-light aside.panel #resorptionRow,
+.mapa-odontograma-2d-light aside.panel #mobilityRow,
+.mapa-odontograma-2d-light aside.panel #pulpEndoRow,
+.mapa-odontograma-2d-light aside.panel #orthoApplianceRow,
+.mapa-odontograma-2d-light aside.panel #orthoDriftRow,
+.mapa-odontograma-2d-light aside.panel #orthoVerticalRow {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > #diagnosesSection,
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > #diagnosesSection {
-  order: 6;
+/* Etiquetas <label> que envuelven un <select> (wearEdgeSelectLabel, wearCervicalSelectLabel, discolorationSelectLabel) */
+.mapa-odontograma-2d-light aside.panel label:has(> select),
+.dark .mapa-odontograma-2d-light aside.panel label:has(> select) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
 }
 
-.mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #orthoCard),
-.dark .mapa-odontograma-2d-light aside.panel .panel-body > div:has(> #orthoCard) {
-  order: 7;
+.mapa-odontograma-2d-light aside.panel label:has(> select) > span:first-child,
+.dark .mapa-odontograma-2d-light aside.panel label:has(> select) > span:first-child {
+  display: block !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #475569 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.2 !important;
 }
 
-/* 1. Estados (Ámbar / Naranja) */
-.mapa-odontograma-2d-light aside.panel #statusCard,
-.dark .mapa-odontograma-2d-light aside.panel #statusCard {
-  background: #fffdf5;
-  border-color: #fcd34d;
-  border-left-color: #d97706;
-}
-.mapa-odontograma-2d-light aside.panel #statusCard > .card-title,
-.dark .mapa-odontograma-2d-light aside.panel #statusCard > .card-title {
-  background: #fef3c7;
-  color: #92400e;
-}
-.mapa-odontograma-2d-light aside.panel #statusCard #btnEdentulous[aria-pressed="true"],
-.dark .mapa-odontograma-2d-light aside.panel #statusCard #btnEdentulous[aria-pressed="true"] {
-  background: #d97706;
-  border-color: #b45309;
-  color: #ffffff;
+/* Filas con casilla de verificación directa: disposición horizontal compacta */
+.mapa-odontograma-2d-light aside.panel .card label.row,
+.dark .mapa-odontograma-2d-light aside.panel .card label.row,
+.mapa-odontograma-2d-light aside.panel .card .row:has(> input[type="checkbox"]),
+.dark .mapa-odontograma-2d-light aside.panel .card .row:has(> input[type="checkbox"]),
+.mapa-odontograma-2d-light aside.panel .card .row.inline-check,
+.dark .mapa-odontograma-2d-light aside.panel .card .row.inline-check {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  padding: 5px 8px !important;
+  border-radius: 7px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
 }
 
-/* 2. Detalles del diente (Azul) */
+/* Etiquetas de campo */
+.mapa-odontograma-2d-light aside.panel .card .row > span:first-child,
+.dark .mapa-odontograma-2d-light aside.panel .card .row > span:first-child,
+.mapa-odontograma-2d-light aside.panel #cariesDepthRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #rootCariesRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #substrateRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #apicalDxRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #resorptionRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #mobilityRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #pulpEndoRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #orthoApplianceRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #orthoDriftRow > span:first-child,
+.mapa-odontograma-2d-light aside.panel #orthoVerticalRow > span:first-child {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #475569 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Selectores desplegables compactos */
+.mapa-odontograma-2d-light aside.panel select,
+.dark .mapa-odontograma-2d-light aside.panel select,
+.mapa-odontograma-2d-light select#cariesDepthSelect,
+.mapa-odontograma-2d-light select#rootCariesSelect,
+.mapa-odontograma-2d-light select#fillingSelect,
+.mapa-odontograma-2d-light select#toothSelect,
+.mapa-odontograma-2d-light select#substrateSelect,
+.mapa-odontograma-2d-light select#apicalDxSelect,
+.mapa-odontograma-2d-light select#resorptionSelect,
+.mapa-odontograma-2d-light select#mobilitySelect,
+.mapa-odontograma-2d-light select#pulpEndoSelect,
+.mapa-odontograma-2d-light select#orthoApplianceSelect,
+.mapa-odontograma-2d-light select#orthoDriftSelect,
+.mapa-odontograma-2d-light select#orthoVerticalSelect {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  height: 30px !important;
+  padding: 4px 24px 4px 8px !important;
+  border-radius: 7px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  text-overflow: ellipsis !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: linear-gradient(45deg, transparent 50%, #475569 50%), linear-gradient(135deg, #475569 50%, transparent 50%) !important;
+  background-position: calc(100% - 14px) calc(50% - 1px), calc(100% - 9px) calc(50% - 1px) !important;
+  background-size: 5px 5px, 5px 5px !important;
+  background-repeat: no-repeat !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+}
+
+.mapa-odontograma-2d-light aside.panel select:hover,
+.dark .mapa-odontograma-2d-light aside.panel select:hover {
+  border-color: #94a3b8 !important;
+  background-color: #f8fafc !important;
+}
+
+.mapa-odontograma-2d-light aside.panel select:focus,
+.dark .mapa-odontograma-2d-light aside.panel select:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18) !important;
+  outline: none !important;
+  background-color: #ffffff !important;
+}
+
+/* Cruz de superficies compacta (Vestibular, Mesial, Oclusal, Distal, Lingual) */
+.mapa-odontograma-2d-light aside.panel .surface-cross,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross {
+  width: 100% !important;
+  max-width: 220px !important;
+  box-sizing: border-box !important;
+  gap: 4px !important;
+  margin: 2px auto !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell {
+  padding: 4px 3px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 8px !important;
+  gap: 1px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell .surf-letter,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell .surf-letter {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell .surf-name,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell .surf-name {
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Subtítulos y cuadrículas compactas */
+.mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection .card-subtitle,
+.dark .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection .card-subtitle {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  color: #7e22ce !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  margin: 6px 0 2px 0 !important;
+  padding-bottom: 3px !important;
+  border-bottom: 1px solid #e9d5ff !important;
+}
+
+.mapa-odontograma-2d-light aside.panel #btnResetTooth,
+.dark .mapa-odontograma-2d-light aside.panel #btnResetTooth {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 2px 8px !important;
+  height: 22px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  border-radius: 6px !important;
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.25) !important;
+}
+
+.mapa-odontograma-2d-light aside.panel #btnResetTooth:hover,
+.dark .mapa-odontograma-2d-light aside.panel #btnResetTooth:hover {
+  background: rgba(37, 99, 235, 0.16) !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .card .hint,
+.dark .mapa-odontograma-2d-light aside.panel .card .hint {
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+  color: #64748b !important;
+  margin: 0 0 2px 0 !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+
+/* Periodontograma inline por diente más compacto */
+.mapa-odontograma-2d-light aside.panel .perio-block,
+.dark .mapa-odontograma-2d-light aside.panel .perio-block {
+  margin-top: 2px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-block-title,
+.dark .mapa-odontograma-2d-light aside.panel .perio-block-title {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  color: #6b21a8 !important;
+  margin-bottom: 3px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-site-row {
+  gap: 4px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-site-cell {
+  padding: 4px !important;
+  gap: 2px !important;
+  border-radius: 7px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-site-label {
+  font-size: 10.5px !important;
+  margin-bottom: 1px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-field,
+.mapa-odontograma-2d-light aside.panel .perio-check {
+  font-size: 10px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-field input[type="number"] {
+  width: 36px !important;
+  font-size: 10.5px !important;
+  padding: 1px 3px !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .perio-readout {
+  font-size: 10px !important;
+  margin-top: 2px !important;
+}
+
+/* Filas de Diagnósticos compactas con scroll interno si hay muchos */
+.mapa-odontograma-2d-light aside.panel #diagnosesSection #diagnosesRows,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection #diagnosesRows {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  max-height: 115px !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-row,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 4px 8px !important;
+  border-radius: 7px !important;
+  background: #ffffff !important;
+  border: 1px solid #bbf7d0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-name,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-name {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  word-break: break-word !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #14532d !important;
+}
+
+/* ==========================================================================
+   COLORES DISTINTIVOS PARA CADA TARJETA DE CONTROL
+   ========================================================================== */
+
+/* 1. Detalles del diente (Azul) */
 .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
 .dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]) {
   background: #f7faff;
@@ -923,7 +1509,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   color: #1e40af;
 }
 
-/* 3. Ortodoncia (Turquesa / Teal) */
+/* 2. Ortodoncia (Turquesa / Teal) */
 .mapa-odontograma-2d-light aside.panel #orthoCard,
 .dark .mapa-odontograma-2d-light aside.panel #orthoCard {
   background: #f4fbf9;
@@ -936,7 +1522,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   color: #115e59;
 }
 
-/* 4. Caries (Rojo) */
+/* 3. Caries (Rojo) */
 .mapa-odontograma-2d-light aside.panel #cariesSection,
 .dark .mapa-odontograma-2d-light aside.panel #cariesSection {
   background: #fff8f8;
@@ -949,7 +1535,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   color: #991b1b;
 }
 
-/* 5. Obturaciones y restauración (Índigo) */
+/* 4. Obturaciones y restauración (Índigo) */
 .mapa-odontograma-2d-light aside.panel #fillingSection,
 .dark .mapa-odontograma-2d-light aside.panel #fillingSection {
   background: #f7f8ff;
@@ -962,7 +1548,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   color: #3730a3;
 }
 
-/* 6. Raíz y periodonto (Púrpura / Morado) */
+/* 5. Raíz y periodonto (Púrpura / Morado) */
 .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection,
 .dark .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection {
   background: #fbf7ff;
@@ -975,7 +1561,7 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   color: #6b21a8;
 }
 
-/* 7. Diagnósticos (Verde Esmeralda) */
+/* 6. Diagnósticos (Verde Esmeralda) */
 .mapa-odontograma-2d-light aside.panel #diagnosesSection,
 .dark .mapa-odontograma-2d-light aside.panel #diagnosesSection {
   background: #f5fdf7;
@@ -987,4 +1573,261 @@ select:not(.odontogram-root select):not(.odon-settings-select):not(.case-meta-se
   background: #dcfce7;
   color: #166534;
 }
+
+/* ==========================================================================
+   VISIBILIDAD COMPLETA Y GRILLAS INTERNAS DE 2 COLUMNAS PARA UNA SOLA PANTALLA
+   ========================================================================== */
+
+/* Contenedores verticales (panel-body wrappers, Diagnósticos, bloques de cruces) */
+.mapa-odontograma-2d-light aside.panel .panel-body > div.hidden,
+.mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection,
+.mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection.hidden,
+.mapa-odontograma-2d-light aside.panel #diagnosesSection,
+.mapa-odontograma-2d-light aside.panel #diagnosesSection.hidden,
+.mapa-odontograma-2d-light aside.panel #cariesChecks,
+.mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks,
+.mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks.hidden,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > div.hidden,
+.dark .mapa-odontograma-2d-light aside.panel #rootPeriodontiumSection.hidden,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection.hidden,
+.dark .mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks.hidden {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 5px !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Tarjetas y sub-bloques con grilla de 2 columnas para compactar altura */
+.mapa-odontograma-2d-light aside.panel #cariesSection,
+.mapa-odontograma-2d-light aside.panel #cariesSection.hidden,
+.mapa-odontograma-2d-light aside.panel #fillingSection,
+.mapa-odontograma-2d-light aside.panel #fillingSection.hidden,
+.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
+.mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]).hidden,
+.mapa-odontograma-2d-light aside.panel #orthoCard,
+.mapa-odontograma-2d-light aside.panel #orthoCard.hidden,
+.mapa-odontograma-2d-light aside.panel #rpRootBlock,
+.mapa-odontograma-2d-light aside.panel #rpRootBlock.hidden,
+.mapa-odontograma-2d-light aside.panel #rpPerioBlock,
+.mapa-odontograma-2d-light aside.panel #rpPerioBlock.hidden,
+.dark .mapa-odontograma-2d-light aside.panel #cariesSection,
+.dark .mapa-odontograma-2d-light aside.panel #fillingSection,
+.dark .mapa-odontograma-2d-light aside.panel .panel-body > section.card:not([id]),
+.dark .mapa-odontograma-2d-light aside.panel #orthoCard,
+.dark .mapa-odontograma-2d-light aside.panel #rpRootBlock,
+.dark .mapa-odontograma-2d-light aside.panel #rpPerioBlock {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 5px 8px !important;
+  align-items: end !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Elementos que abarcan todo el ancho de la tarjeta (títulos, hints, cruces, bloques multi-check) */
+.mapa-odontograma-2d-light aside.panel .card > .card-title-row,
+.mapa-odontograma-2d-light aside.panel .card .hint,
+.mapa-odontograma-2d-light aside.panel #cariesChecks,
+.mapa-odontograma-2d-light aside.panel #cariesSubcrownRow,
+.mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks,
+.mapa-odontograma-2d-light aside.panel #brokenCrownRow,
+.mapa-odontograma-2d-light aside.panel #contactPointRow,
+.mapa-odontograma-2d-light aside.panel #bruxismRow,
+.mapa-odontograma-2d-light aside.panel #crownActionsRow,
+.mapa-odontograma-2d-light aside.panel #rpRootBlock > .inline-checks,
+.mapa-odontograma-2d-light aside.panel #perioRow,
+.mapa-odontograma-2d-light aside.panel #modsChecks,
+.mapa-odontograma-2d-light aside.panel #calculusRow {
+  grid-column: 1 / -1 !important;
+}
+
+/* Ordenamiento visual simétrico dentro de Caries */
+.mapa-odontograma-2d-light aside.panel #cariesSection > .card-title-row { order: 1; }
+.mapa-odontograma-2d-light aside.panel #cariesSection > .hint { order: 2; }
+.mapa-odontograma-2d-light aside.panel #cariesDepthRow { order: 3; grid-column: 1; }
+.mapa-odontograma-2d-light aside.panel #rootCariesRow { order: 3; grid-column: 2; }
+.mapa-odontograma-2d-light aside.panel #cariesChecks { order: 4; }
+.mapa-odontograma-2d-light aside.panel #cariesSubcrownRow { order: 5; }
+
+/* Ordenamiento visual simétrico dentro de Obturaciones */
+.mapa-odontograma-2d-light aside.panel #fillingSection > .card-title-row { order: 1; }
+.mapa-odontograma-2d-light aside.panel #fillingSection > .row:has(#fillingSelect) { order: 2; grid-column: 1; }
+.mapa-odontograma-2d-light aside.panel #fillingSimpleDefectRow { order: 2; grid-column: 2; }
+.mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks { order: 3; }
+.mapa-odontograma-2d-light aside.panel #fillingSimpleRow { order: 4; grid-column: 1; }
+.mapa-odontograma-2d-light aside.panel #fissureSealingRow { order: 4; grid-column: 2; }
+
+/* Ordenamiento visual simétrico dentro de Periodonto */
+.mapa-odontograma-2d-light aside.panel #mobilityRow { order: 1; grid-column: 1; }
+.mapa-odontograma-2d-light aside.panel #periImplantRow { order: 1; grid-column: 2; }
+.mapa-odontograma-2d-light aside.panel #calculusRow { order: 2; }
+.mapa-odontograma-2d-light aside.panel #modsChecks { order: 3; }
+.mapa-odontograma-2d-light aside.panel #perioRow { order: 4; }
+
+/* Cruz de superficies en Caries y Obturaciones (todas las 5 caras visibles) */
+.mapa-odontograma-2d-light aside.panel #cariesChecks > .surface-cross,
+.mapa-odontograma-2d-light aside.panel #fillingSurfaceChecks > .surface-cross,
+.mapa-odontograma-2d-light aside.panel .surface-cross,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  grid-template-rows: repeat(3, auto) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell,
+.dark .mapa-odontograma-2d-light aside.panel .surface-cross .surface-cell {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Filas de selectores (etiqueta arriba + select abajo) incluso si tienen .hidden */
+.mapa-odontograma-2d-light aside.panel .card .row.hidden:not(label):not(.inline-checks):not(.dx-row),
+.dark .mapa-odontograma-2d-light aside.panel .card .row.hidden:not(label):not(.inline-checks):not(.dx-row) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Cuadrículas de casillas en 2 columnas */
+.mapa-odontograma-2d-light aside.panel .check-grid,
+.mapa-odontograma-2d-light aside.panel .check-grid.hidden,
+.dark .mapa-odontograma-2d-light aside.panel .check-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Grupos de checkboxes inline en 2-3 columnas */
+.mapa-odontograma-2d-light aside.panel .row.inline-checks,
+.mapa-odontograma-2d-light aside.panel .row.inline-checks.hidden,
+.dark .mapa-odontograma-2d-light aside.panel .row.inline-checks {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Bruxismo (wearEdgeRow + wearCervicalRow lado a lado) */
+.mapa-odontograma-2d-light aside.panel .card #bruxismRow,
+.mapa-odontograma-2d-light aside.panel .card #bruxismRow.hidden,
+.dark .mapa-odontograma-2d-light aside.panel .card #bruxismRow {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 5px 8px !important;
+  align-items: end !important;
+  width: 100% !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Discoloration wrapper como fila única dentro de la grilla de 2 columnas */
+.mapa-odontograma-2d-light aside.panel #discolorationRow,
+.mapa-odontograma-2d-light aside.panel #discolorationRow.hidden,
+.dark .mapa-odontograma-2d-light aside.panel #discolorationRow {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Casillas de verificación (excepto las de select de desgaste/decoloración y toggles ocultos por modo) */
+.mapa-odontograma-2d-light aside.panel label.row,
+.mapa-odontograma-2d-light aside.panel label.row.hidden,
+.mapa-odontograma-2d-light aside.panel label.inline-check:not(.hidden),
+.mapa-odontograma-2d-light aside.panel label.inline-check.hidden:not(#wearEdgeToggleLabel):not(#wearCervicalToggleLabel):not(#discolorationToggleLabel),
+.mapa-odontograma-2d-light aside.panel .check-grid label,
+.mapa-odontograma-2d-light aside.panel .check-grid label.hidden,
+.mapa-odontograma-2d-light aside.panel .inline-checks label:not(#wearEdgeSelectLabel):not(#wearCervicalSelectLabel):not(#discolorationSelectLabel):not(.hidden),
+.mapa-odontograma-2d-light aside.panel .inline-checks label.hidden:not(#wearEdgeSelectLabel):not(#wearCervicalSelectLabel):not(#discolorationSelectLabel):not(#wearEdgeToggleLabel):not(#wearCervicalToggleLabel):not(#discolorationToggleLabel),
+.dark .mapa-odontograma-2d-light aside.panel label.row,
+.dark .mapa-odontograma-2d-light aside.panel label.inline-check:not(.hidden),
+.dark .mapa-odontograma-2d-light aside.panel .check-grid label,
+.dark .mapa-odontograma-2d-light aside.panel .inline-checks label:not(#wearEdgeSelectLabel):not(#wearCervicalSelectLabel):not(#discolorationSelectLabel):not(.hidden) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  padding: 4px 7px !important;
+  border-radius: 7px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  color: #334155 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Filas de diagnósticos CIE-10 */
+.mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-row,
+.dark .mapa-odontograma-2d-light aside.panel #diagnosesSection .dx-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Bloques periodontales y planes propuestos */
+.mapa-odontograma-2d-light aside.panel #perioRow,
+.mapa-odontograma-2d-light aside.panel #perioRow.hidden,
+.mapa-odontograma-2d-light aside.panel .planned-changes,
+.mapa-odontograma-2d-light aside.panel #plannedChangesBox {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Indicador visual sutil cuando una opción no aplica a la pieza actual (sin ocultarla) */
+.mapa-odontograma-2d-light aside.panel .surface-cell:has(input:disabled),
+.mapa-odontograma-2d-light aside.panel label:has(> input:disabled) {
+  opacity: 0.55 !important;
+  background: #f8fafc !important;
+  cursor: not-allowed !important;
+}
+
+.mapa-odontograma-2d-light aside.panel select:disabled,
+.mapa-odontograma-2d-light aside.panel button:disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+}
+
+/* Impedir que las tarjetas se colapsen a blanco/vacío sin alterar grillas internas */
+.mapa-odontograma-2d-light aside.panel .card.collapsed > :not(.card-title-row):not(.check-grid):not(.inline-checks):not(#bruxismRow):not(#rpRootBlock):not(#rpPerioBlock),
+.dark .mapa-odontograma-2d-light aside.panel .card.collapsed > :not(.card-title-row):not(.check-grid):not(.inline-checks):not(#bruxismRow):not(#rpRootBlock):not(#rpPerioBlock) {
+  display: flex !important;
+}
+
 
